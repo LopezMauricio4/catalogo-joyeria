@@ -1,10 +1,15 @@
-import { useCallback, useId, useRef, useState } from 'react';
-import { ArrowRight, Funnel } from 'lucide-react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Check, Funnel } from 'lucide-react';
 import BottomSheet from './BottomSheet';
 import { categories } from '../data/mockProducts';
-import { filterProducts, materialNames, validatePriceRange, categoriesWithProducts } from '../utils/catalog';
+import { filterProducts, materialNames, validatePriceRange, categoriesWithProducts, pricePresets } from '../utils/catalog';
 
 const emptyDraft = { material: '', category: '', min: '', max: '', sort: 'featured' };
+
+// A selected option carries a check mark, so its state never depends on colour alone.
+const Option = ({ pressed, children, ...props }) => <button type="button" aria-pressed={pressed} {...props}>
+  {pressed && <Check size={16} strokeWidth={2.25} aria-hidden="true" />}{children}
+</button>;
 
 export default function CatalogFilters({ filters, products, onApply, isLoading, error }) {
   const [open, setOpen] = useState(false);
@@ -18,6 +23,10 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
   const rangeError = validatePriceRange(draft.min, draft.max);
   const orderedCategories = categoriesWithProducts(categories, products, draft.material, draft.category);
   const count = filterProducts(products, { ...draft, search: filters.search }).length;
+  const presets = useMemo(() => pricePresets(products), [products]);
+  const presetCount = preset => filterProducts(products, { ...draft, min: preset.min, max: preset.max, search: filters.search }).length;
+  const applyLabel = isLoading ? 'Cargando piezas…' : error ? 'Catálogo no disponible' : rangeError ? 'Ver piezas' : count === 0 ? 'Sin resultados' : `Ver ${count} ${count === 1 ? 'pieza' : 'piezas'}`;
+  const blocked = isLoading || Boolean(error) || (!rangeError && count === 0);
   const active = Number(Boolean(filters.material)) + Number(Boolean(filters.category)) + Number(Boolean(filters.min || filters.max));
   const begin = () => { setDraft({ ...emptyDraft, ...filters }); setSubmitted(false); setOpen(true); };
   const submit = event => {
@@ -49,20 +58,27 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
       <form onSubmit={submit} className="mobile-filter-form" noValidate>
         <div className="filter-sheet-body">
           <fieldset><legend>Material</legend><div className="filter-sheet-options">
-            {Object.entries({ '': 'Todos', ...materialNames }).map(([value, label]) => <button key={value} type="button" aria-pressed={draft.material === value} onClick={() => select('material', value)}>{label}</button>)}
+            {Object.entries({ '': 'Todos', ...materialNames }).map(([value, label]) => <Option key={value} pressed={draft.material === value} onClick={() => select('material', value)}>{label}</Option>)}
           </div></fieldset>
           <fieldset><legend>Tipo de joya</legend><div className="filter-sheet-options">
-            {[{ key: '', label: 'Todas las piezas' }, ...orderedCategories].map(category => <button key={category.key} type="button" aria-pressed={draft.category === category.key} onClick={() => select('category', category.key)}>{category.label}</button>)}
+            {[{ key: '', label: 'Todas las piezas' }, ...orderedCategories].map(category => <Option key={category.key} pressed={draft.category === category.key} onClick={() => select('category', category.key)}>{category.label}</Option>)}
           </div></fieldset>
-          <fieldset><legend>Tu presupuesto · COP</legend><div className="filter-sheet-prices">
+          <fieldset><legend>Tu presupuesto · COP</legend>
+            {presets.length > 0 && <div className="filter-sheet-options filter-sheet-presets">{presets.map(preset => {
+              const pressed = draft.min === preset.min && draft.max === preset.max;
+              const matches = presetCount(preset);
+              return <Option key={preset.key} pressed={pressed} disabled={!pressed && matches === 0} onClick={() => setDraft(current => pressed ? { ...current, min: '', max: '' } : { ...current, min: preset.min, max: preset.max })}>{preset.label}<span className="filter-option-count">{matches}</span></Option>;
+            })}</div>}
+            {presets.length > 0 && <p className="filter-sheet-hint">O escribe tu propio rango</p>}
+            <div className="filter-sheet-prices">
             <label>Desde<input type="number" min="0" step="any" inputMode="decimal" placeholder="Sin mínimo" value={draft.min} aria-invalid={Boolean(rangeError) && submitted} aria-describedby={rangeError && submitted ? errorId : undefined} onChange={event => select('min', event.target.value)} /></label>
             <label>Hasta<input ref={priceMax} type="number" min="0" step="any" inputMode="decimal" placeholder="Sin límite" value={draft.max} aria-invalid={Boolean(rangeError) && submitted} aria-describedby={rangeError && submitted ? errorId : undefined} onChange={event => select('max', event.target.value)} /></label>
           </div>{rangeError && submitted && <p id={errorId} role="alert" className="shop-form-error">{rangeError}</p>}</fieldset>
           <label className="filter-sheet-sort">Ordenar piezas<select value={draft.sort} onChange={event => select('sort', event.target.value)}><option value="featured">Destacadas</option><option value="newest">Más recientes</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option></select></label>
         </div>
         <footer className="filter-sheet-footer">
-          <p role="status" aria-live="polite">{isLoading ? 'Cargando piezas…' : error ? 'El catálogo no está disponible.' : rangeError ? 'Revisa el rango de precios.' : `${count} ${count === 1 ? 'pieza coincide' : 'piezas coinciden'} con tu selección.`}</p>
-          <div><button type="button" className="filter-sheet-reset" onClick={() => { setDraft(emptyDraft); setSubmitted(false); }}>Restablecer</button><button type="submit" className="filter-sheet-apply">Aplicar filtros <ArrowRight size={18} aria-hidden="true" /></button></div>
+          <p role="status" aria-live="polite" className={!error && !rangeError && count > 0 ? 'sr-only' : undefined}>{isLoading ? 'Cargando piezas…' : error ? 'El catálogo no está disponible.' : rangeError ? 'Revisa el rango de precios.' : count === 0 ? 'Ninguna pieza coincide. Prueba otra opción o restablece los filtros.' : `${count} ${count === 1 ? 'pieza coincide' : 'piezas coinciden'} con tu selección.`}</p>
+          <div><button type="button" className="filter-sheet-reset" onClick={() => { setDraft(emptyDraft); setSubmitted(false); }}>Restablecer</button><button type="submit" className="filter-sheet-apply" disabled={blocked}>{applyLabel}{!blocked && <ArrowRight size={18} aria-hidden="true" />}</button></div>
         </footer>
       </form>
     </BottomSheet>

@@ -5,10 +5,12 @@ import { useSearchParams } from 'react-router-dom';
 import JewelryCard from '../components/JewelryCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import CatalogFilters from '../components/CatalogFilters';
+import MaterialSegmented from '../components/MaterialSegmented';
+import '../styles/catalog-filters.css';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { categories } from '../data/mockProducts';
-import { filterProducts, materialNames, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts } from '../utils/catalog';
+import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
 
 export default function Catalog({ products, isLoading = false, error = '', isSearching = false }) {
@@ -25,13 +27,15 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   const advancedCount = Number(Boolean(filters.min || filters.max));
   const hasFilters = Boolean(filters.category || filters.search || advancedCount);
   const rangeError = validatePriceRange(filters.min, filters.max);
+  const presets = useMemo(() => pricePresets(products), [products]);
+  const pricePreset = presets.find(preset => preset.min === filters.min && preset.max === filters.max);
   const update = (changes, replace = false) => setParams(current => {
     const next = new URLSearchParams(current);
     Object.entries(changes).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key); });
     return next;
   }, { replace });
   const reset = () => setParams(resetCollectionFilters(params));
-  const materialPicker = <fieldset className="catalog-material-filter"><legend className="sr-only">Filtrar por material</legend><div className="catalog-materials">{Object.entries({ '': 'Todos', ...materialNames }).map(([value, label]) => <button key={value} type="button" data-material={value} aria-pressed={filters.material === value} onClick={() => update({ material: value })}><span>{label}</span></button>)}</div></fieldset>;
+  const materialPicker = <MaterialSegmented value={filters.material} onChange={material => update({ material })} />;
   return (
     <div className="catalog-page shop-shell" {...pressFeedback}>
       {isSearching && <h1 className="sr-only">Buscar joyas</h1>}
@@ -63,7 +67,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
         {hasFilters && <div className="catalog-active-filters" aria-label="Filtros aplicados">
           {filters.search && <button onClick={() => update({ q: '' })}>“{filters.search}” <X size={13} /><span className="sr-only">Quitar búsqueda</span></button>}
           {filters.category && <button onClick={() => update({ categoria: '' })}>{categories.find(item => item.key === filters.category)?.label || filters.category}<X size={13} /><span className="sr-only">Quitar categoría</span></button>}
-          {(filters.min || filters.max) && <button onClick={() => update({ min: '', max: '' })}>{rangeError ? 'Revisar precio' : `${filters.min ? formatPrice(filters.min) : '$0'} – ${filters.max ? formatPrice(filters.max) : 'sin límite'}`}<X size={13} /><span className="sr-only">Quitar precio</span></button>}
+          {(filters.min || filters.max) && <button onClick={() => update({ min: '', max: '' })}>{rangeError ? 'Revisar precio' : pricePreset ? pricePreset.label : `${filters.min ? formatPrice(filters.min) : '$0'} – ${filters.max ? formatPrice(filters.max) : 'sin límite'}`}<X size={13} /><span className="sr-only">Quitar precio</span></button>}
           <button className="catalog-reset" onClick={reset}>Limpiar filtros</button>
         </div>}
         {rangeError && <p role="alert" className="shop-form-error">{rangeError} Abre Filtros para corregirlo.</p>}

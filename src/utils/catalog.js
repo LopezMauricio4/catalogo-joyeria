@@ -36,6 +36,26 @@ export const validatePriceRange = (min, max) => {
   if (min !== '' && max !== '' && Number(min) > Number(max)) return 'El precio máximo debe ser mayor o igual al mínimo.';
   return '';
 };
+// Two significant digits: 93.400 -> 93.000, 287.000 -> 290.000.
+const roundPrice = value => {
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(value)) - 1);
+  return Math.round(value / step) * step;
+};
+const compactMoney = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+// Three price ranges cut at the real catalogue's thirds, so each one holds pieces. They do not
+// overlap: a piece priced exactly at a cut belongs to the range that starts there.
+export const pricePresets = products => {
+  const prices = products.map(product => Number(product.price)).filter(price => Number.isFinite(price) && price > 0).sort((a, b) => a - b);
+  if (prices.length < 3) return [];
+  const low = roundPrice(prices[Math.floor(prices.length / 3)]);
+  const high = roundPrice(prices[Math.floor(prices.length * 2 / 3)]);
+  if (!(low > 0 && high > low)) return [];
+  return [
+    { key: 'low', label: `Menos de ${compactMoney.format(low)}`, min: '', max: String(low - 1) },
+    { key: 'mid', label: `${compactMoney.format(low)} – ${compactMoney.format(high)}`, min: String(low), max: String(high - 1) },
+    { key: 'high', label: `Desde ${compactMoney.format(high)}`, min: String(high), max: '' },
+  ];
+};
 export const filterProducts = (products, filters) => {
   const rangeError = validatePriceRange(filters.min, filters.max);
   const search = normalizeText(filters.search);
