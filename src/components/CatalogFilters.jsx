@@ -17,7 +17,6 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
   const [submitted, setSubmitted] = useState(false);
   // After Restablecer, the previous selection stays one tap away until anything else changes.
   const [undoDraft, setUndoDraft] = useState(null);
-  const triggerGesture = useRef(null);
   const priceMax = useRef(null);
   const errorId = useId();
   const dialogId = useId();
@@ -46,21 +45,10 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
 
   return <>
     <button type="button" className="catalog-filter-button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined}
-      onClick={() => { if (!triggerGesture.current?.opened) begin(); triggerGesture.current = null; }}
-      onPointerDown={event => {
-        if (event.button !== 0 || !event.isPrimary || !window.matchMedia('(max-width: 767px)').matches) return;
-        triggerGesture.current = { id: event.pointerId, y: event.clientY, opened: false };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={event => {
-        const gesture = triggerGesture.current;
-        if (gesture?.id !== event.pointerId || gesture.opened) return;
-        if (gesture.y - event.clientY > 24) { gesture.opened = true; begin(); }
-      }}
-      onPointerCancel={() => { triggerGesture.current = null; }}>
+      onClick={begin}>
       <Funnel size={18} aria-hidden="true" />Filtros{active > 0 && <span>({active})</span>}
     </button>
-    <BottomSheet id={dialogId} open={open} onClose={close} title="Encuentra tu pieza" className="catalog-filter-sheet">
+    <BottomSheet id={dialogId} open={open} onClose={close} title="Encuentra tu pieza" className="catalog-filter-sheet" side="left">
       <form onSubmit={submit} className="mobile-filter-form" noValidate>
         <div className="filter-sheet-body">
           <fieldset><legend>Material</legend><div className="filter-sheet-options">

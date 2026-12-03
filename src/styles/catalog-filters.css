@@ -207,3 +207,50 @@
   .filter-count-tick { animation: none; }
   .catalog-page .catalog-controls { transition: none; }
 }
+
+/* ---- Panel de filtros: más compacto y con efecto de vidrio ---- */
+.catalog-page .catalog-filter-button { touch-action: manipulation; }
+.filter-sheet.catalog-filter-sheet {
+  background: rgb(255 253 251 / .97);
+  border-right: 1px solid rgb(255 255 255 / .6);
+  box-shadow: 0 10px 40px rgb(7 23 18 / .18);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .filter-sheet.catalog-filter-sheet {
+    background: rgb(255 253 251 / .74);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    backdrop-filter: blur(22px) saturate(1.4);
+  }
+  .filter-sheet.catalog-filter-sheet .filter-sheet-footer {
+    background: rgb(238 244 241 / .6);
+    border-top: 1px solid rgb(11 37 27 / .08);
+  }
+  .filter-sheet.catalog-filter-sheet .filter-sheet-options button:not([aria-pressed='true']),
+  .filter-sheet.catalog-filter-sheet .filter-sheet-prices input,
+  .filter-sheet.catalog-filter-sheet .filter-sheet-close { background: rgb(255 253 251 / .55); }
+}
+.filter-sheet.catalog-filter-sheet::backdrop {
+  background: rgb(7 23 18 / calc(var(--sheet-scrim, .4) * .75));
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.filter-sheet.catalog-filter-sheet .filter-sheet-heading h2 { font-size: 26px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-close { flex-basis: 40px; width: 40px; height: 40px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-body fieldset { margin-bottom: 20px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-body legend { margin-bottom: 8px; font-size: 14px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-options { gap: 6px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-options button {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.filter-sheet.catalog-filter-sheet .filter-sheet-options button > svg { width: 14px; height: 14px; }
+.filter-sheet.catalog-filter-sheet .filter-option-count { min-width: 20px; padding: 0 6px; font-size: 11px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-hint,
+.filter-sheet.catalog-filter-sheet .filter-sheet-prices label { font-size: 13px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-prices { gap: 10px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-prices input { min-height: 44px; padding: 10px; }
+.filter-sheet.catalog-filter-sheet .filter-sheet-footer { padding-block: 12px max(16px, env(safe-area-inset-bottom)); }
+.filter-sheet.catalog-filter-sheet .filter-sheet-footer > p:not(.sr-only) { margin-bottom: 8px; font-size: 13px; }
+.filter-sheet.catalog-filter-sheet :is(.filter-sheet-reset, .filter-sheet-apply) { min-height: 44px; font-size: 14px; }

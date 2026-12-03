@@ -73,3 +73,19 @@
   .filter-sheet button, .catalog-page :is(.catalog-filter-button,.catalog-categories button,.catalog-materials button) { transition: none; }
   .filter-sheet button:is(:active,[data-pressed='true']), .catalog-page :is(.catalog-filter-button,.catalog-categories button,.catalog-materials button):is(:active,[data-pressed='true']) { transform: none; opacity: .8; }
 }
+
+/* Panel lateral izquierdo (side="left"): igual en móvil y escritorio. */
+.filter-sheet.filter-sheet--left {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(360px, calc(100vw - 48px));
+  height: var(--sheet-viewport, 100dvh);
+  max-height: none;
+  margin: 0;
+  border-radius: 0 20px 20px 0;
+  transform: translate3d(var(--sheet-y, 0px), 0, 0);
+}
+.filter-sheet.filter-sheet--left .filter-sheet-heading { padding: max(20px, env(safe-area-inset-top)) 20px 8px; }
+.filter-sheet.filter-sheet--left .filter-sheet-body { padding-inline: 20px; flex: 1; }
+.filter-sheet.filter-sheet--left .filter-sheet-footer { padding-inline: 20px; }
+.filter-sheet.filter-sheet--left .mobile-filter-form { flex: 1; }

@@ -3,8 +3,12 @@ import { X } from 'lucide-react';
 import usePressFeedback from '../hooks/usePressFeedback';
 import '../styles/mobile-filters.css';
 
-/** Native modal focus management, with an interruptible spring on the grab handle. */
-export default function BottomSheet({ id, open, onClose, title, children, className = '', closeLabel = 'Cerrar filtros', mobileBreakpoint = 767, returnFocusSelector, dismissible = true }) {
+/**
+ * Native modal focus management, with an interruptible spring on the grab handle.
+ * side="left" turns it into a drawer that slides in from the left edge on every screen size.
+ */
+export default function BottomSheet({ id, open, onClose, title, children, className = '', closeLabel = 'Cerrar filtros', mobileBreakpoint = 767, returnFocusSelector, dismissible = true, side = 'bottom' }) {
+  const fromLeft = side === 'left';
   const pressFeedback = usePressFeedback('button, a');
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
@@ -31,12 +35,14 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
     document.body.style.overflow = 'hidden';
     closeRef.current.focus({ preventScroll: true });
 
+    // For the left drawer the offset runs along x and is negative (off to the left).
+    const extent = () => Math.max(1, fromLeft ? dialog.offsetWidth : dialog.offsetHeight);
     const paint = () => {
       dialog.style.setProperty('--sheet-y', `${state.y}px`);
-      dialog.style.setProperty('--sheet-scrim', String(.4 * Math.max(0, 1 - state.y / Math.max(1, dialog.offsetHeight))));
+      dialog.style.setProperty('--sheet-scrim', String(.4 * Math.max(0, 1 - Math.abs(state.y) / extent())));
     };
     state.paint = paint;
-    state.y = reduced.matches ? 0 : mobile.matches ? dialog.offsetHeight : 20;
+    state.y = reduced.matches ? 0 : fromLeft ? -extent() : mobile.matches ? dialog.offsetHeight : 20;
     state.velocity = 0;
     state.drag = null;
     state.moved = false;
@@ -72,7 +78,7 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
     };
     state.close = () => {
       if (!canDismiss.current) { state.animateTo(0); return; }
-      state.animateTo(mobile.matches ? dialog.offsetHeight + 24 : 20, () => { if (canDismiss.current) closeHandler.current(); else state.animateTo(0); });
+      state.animateTo(fromLeft ? -(extent() + 24) : mobile.matches ? dialog.offsetHeight + 24 : 20, () => { if (canDismiss.current) closeHandler.current(); else state.animateTo(0); });
     };
     state.animateTo(0);
     const handleCancel = event => { event.preventDefault(); state.close?.(); };
@@ -103,10 +109,10 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
         : returnFocusSelector ? [...document.querySelectorAll(returnFocusSelector)].find(element => element.getClientRects().length) : null;
       returnTo?.focus({ preventScroll:true });
     };
-  }, [open, mobileBreakpoint, returnFocusSelector]);
+  }, [open, mobileBreakpoint, returnFocusSelector, fromLeft]);
 
   const start = event => {
-    if (!canDismiss.current || event.button !== 0 || !event.isPrimary || !window.matchMedia(`(max-width: ${mobileBreakpoint}px)`).matches) return;
+    if (fromLeft || !canDismiss.current || event.button !== 0 || !event.isPrimary || !window.matchMedia(`(max-width: ${mobileBreakpoint}px)`).matches) return;
     const state = motion.current;
     cancelAnimationFrame(state.frame);
     state.moved = false;
@@ -137,16 +143,16 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
     else state.animateTo?.(0);
   };
 
-  return <dialog id={id} ref={dialogRef} className={`filter-sheet ${className}`} aria-labelledby={titleId} {...pressFeedback}
+  return <dialog id={id} ref={dialogRef} className={`filter-sheet${fromLeft ? ' filter-sheet--left' : ''} ${className}`} aria-labelledby={titleId} {...pressFeedback}
     onClick={event => {
       if (event.target !== event.currentTarget) return;
       const r = event.currentTarget.getBoundingClientRect();
       if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) motion.current.close?.();
     }}>
-    <button type="button" className="filter-sheet-grab" disabled={!dismissible} aria-label={`${closeLabel}; también puedes deslizar hacia abajo`}
+    {!fromLeft && <button type="button" className="filter-sheet-grab" disabled={!dismissible} aria-label={`${closeLabel}; también puedes deslizar hacia abajo`}
       onPointerDown={start} onPointerMove={move} onPointerUp={event => end(event)}
       onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}
-      onClick={event => { if (event.detail === 0 || !motion.current.moved) motion.current.close?.(); }}><span aria-hidden="true" /></button>
+      onClick={event => { if (event.detail === 0 || !motion.current.moved) motion.current.close?.(); }}><span aria-hidden="true" /></button>}
     <header className="filter-sheet-heading"><h2 id={titleId}>{title}</h2><button ref={closeRef} type="button" className="filter-sheet-close" disabled={!dismissible} aria-label={closeLabel} onClick={() => motion.current.close?.()}><X size={22} aria-hidden="true" /></button></header>
     {open && children}
   </dialog>;
