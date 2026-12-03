@@ -205,29 +205,3 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 
 /* El panel de Filtros vive dentro de la página: conserva su texto oscuro sobre el vidrio claro. */
 .catalog-page[data-material] .filter-sheet { color: var(--color-ink); }
-
-/* ==========================================================================
-   Oro 18k: selector de material dorado.
-   Relleno oro (#d4af37) con texto verde casi negro → 7,9:1.
-   Bordes oro oscuro (#87661f) sobre beige → 4,2:1.
-   ========================================================================== */
-.catalog-page[data-material='oro-18k'],
-.product-page[data-material='oro-18k'] {
-  --gold-fill: var(--color-gold-400);
-  --gold-edge: var(--color-gold-700);
-  --gold-text: var(--color-gold-900);
-  --gold-on: var(--color-forest-950);
-}
-
-/* Selector de material */
-.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented { border-color: var(--gold-edge); }
-.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented button[data-material] { color: var(--gold-text); }
-.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--gold-on); }
-.catalog-page[data-material='oro-18k'] .material-segmented-indicator,
-.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] {
-  background: var(--gold-fill);
-  box-shadow: inset 0 0 0 1px var(--gold-edge), 0 1px 2px rgb(74 55 18 / .2), 0 2px 8px rgb(74 55 18 / .12);
-}
-
-/* Los filtros y los botones conservan su verde de siempre; solo el selector de material es dorado. */
-
