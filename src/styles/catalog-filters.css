@@ -254,3 +254,64 @@
 .filter-sheet.catalog-filter-sheet .filter-sheet-footer { padding-block: 12px max(16px, env(safe-area-inset-bottom)); }
 .filter-sheet.catalog-filter-sheet .filter-sheet-footer > p:not(.sr-only) { margin-bottom: 8px; font-size: 13px; }
 .filter-sheet.catalog-filter-sheet :is(.filter-sheet-reset, .filter-sheet-apply) { min-height: 44px; font-size: 14px; }
+
+/* ---- Tipos de joya dentro de la barra fija (móvil) ---- */
+.catalog-toolbar-categories { display: none; }
+@media (max-width: 767px) {
+  .catalog-page .catalog-toolbar { flex-wrap: nowrap; gap: 8px; }
+  .catalog-page .catalog-toolbar > p { flex-shrink: 0; white-space: nowrap; }
+  .catalog-toolbar-categories {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    padding: 6px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+    /* Bordes que se desvanecen: indican que hay más tipos al deslizar. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    touch-action: pan-x;
+  }
+  .catalog-toolbar-categories::-webkit-scrollbar { display: none; }
+  .catalog-toolbar-categories button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-forest-400);
+    border-radius: 999px;
+    background: var(--color-ivory-soft);
+    color: var(--color-forest-900);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms var(--ease-luxury);
+  }
+  .catalog-toolbar-categories button[aria-pressed='true'] {
+    border-color: var(--color-forest-900);
+    background: var(--color-forest-900);
+    color: var(--color-ivory-soft);
+    font-weight: 600;
+  }
+  .catalog-toolbar-categories button .catalog-category-count { margin-left: 0; font-size: 11px; color: var(--color-ink-faint); }
+  .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: rgb(255 253 251 / .75); }
+  .catalog-toolbar-categories button:is(:active, [data-pressed='true']) { transform: scale(.96); }
+  .catalog-toolbar-categories button:focus-visible { outline: 2px solid var(--color-gold-700); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-toolbar-categories button { transition: none; }
+  .catalog-toolbar-categories button:is(:active, [data-pressed='true']) { transform: none; }
+}
+/* En móvil la categoría elegida ya se ve en la barra: no repetirla como etiqueta. */
+@media (max-width: 767px) {
+  .catalog-page .catalog-active-filters .catalog-active-category,
+  .catalog-page .catalog-active-filters[data-only-category='true'] { display: none; }
+}

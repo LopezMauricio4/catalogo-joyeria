@@ -23,6 +23,18 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   const filters = readCollectionFilters(params);
   const orderedCategories = categoriesWithProducts(categories, products, filters.material, filters.category);
   const categoryScroll = useRef(null);
+  const chipScroll = useRef(null);
+  // Keep the chosen chip visible in the horizontal row; only that row scrolls, never the page.
+  useEffect(() => {
+    const row = chipScroll.current;
+    const chip = row?.querySelector('[aria-pressed="true"]');
+    if (!row || !chip || !row.clientWidth) return;
+    const chipBox = chip.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    const left = row.scrollLeft + chipBox.left - rowBox.left - (rowBox.width - chipBox.width) / 2;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'instant' });
+  }, [filters.category, isLoading]);
   const filtered = useMemo(() => filterProducts(products, readCollectionFilters(params)), [products, params]);
   const advancedCount = Number(Boolean(filters.min || filters.max));
   const hasFilters = Boolean(filters.category || filters.search || advancedCount);
@@ -36,6 +48,10 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
     return next;
   }, { replace });
   const reset = () => setParams(resetCollectionFilters(params));
+  // Quick category chips inside the sticky toolbar (mobile): one tap, no need to open Filtros.
+  const categoryChips = <div ref={chipScroll} className="catalog-toolbar-categories" role="group" aria-label="Tipo de joya">
+    {[{ key: '', label: 'Todas' }, ...orderedCategories].map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
+  </div>;
   const materialPicker = <MaterialSegmented value={filters.material} onChange={material => update({ material })} />;
   return (
     <div className="catalog-page shop-shell" {...pressFeedback}>
@@ -64,10 +80,10 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
       </nav>
 
       <section className="catalog-controls" aria-label="Buscar y filtrar joyas">
-        <div className="catalog-toolbar"><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label></div><p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p></div>
-        {hasFilters && <div className="catalog-active-filters" aria-label="Filtros aplicados">
+        <div className="catalog-toolbar"><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label></div>{categoryChips}<p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p></div>
+        {hasFilters && <div className="catalog-active-filters" aria-label="Filtros aplicados" data-only-category={!filters.search && !advancedCount}>
           {filters.search && <button onClick={() => update({ q: '' })}>“{filters.search}” <X size={13} /><span className="sr-only">Quitar búsqueda</span></button>}
-          {filters.category && <button onClick={() => update({ categoria: '' })}>{categories.find(item => item.key === filters.category)?.label || filters.category}<X size={13} /><span className="sr-only">Quitar categoría</span></button>}
+          {filters.category && <button className="catalog-active-category" onClick={() => update({ categoria: '' })}>{categories.find(item => item.key === filters.category)?.label || filters.category}<X size={13} /><span className="sr-only">Quitar categoría</span></button>}
           {(filters.min || filters.max) && <button onClick={() => update({ min: '', max: '' })}>{rangeError ? 'Revisar precio' : pricePreset ? pricePreset.label : `${filters.min ? formatPrice(filters.min) : '$0'} – ${filters.max ? formatPrice(filters.max) : 'sin límite'}`}<X size={13} /><span className="sr-only">Quitar precio</span></button>}
           <button className="catalog-reset" onClick={reset}>Limpiar filtros</button>
         </div>}
