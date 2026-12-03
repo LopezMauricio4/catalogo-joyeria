@@ -12,6 +12,7 @@ import { generateProductMessage, getCatalogOrigin } from '../utils/whatsappGener
 import { stockLimit } from '../utils/cart';
 import { readProductDisclosure } from '../utils/productDisclosure';
 import { categories } from '../data/mockProducts';
+import '../styles/catalog-material-theme.css';
 
 function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const disclosure = readProductDisclosure(product.features);
@@ -43,7 +44,7 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const quantityInCart = cart.items.find(item => item.id === String(product.id))?.quantity || 0;
   const atLimit = quantityInCart >= stockLimit(product);
   const purchaseActions = <div className="product-purchase-actions"><WhatsAppAdvisorButton message={whatsappMessage} className="shop-button"><WhatsAppIcon size={19} />{label}</WhatsAppAdvisorButton>{<button type="button" className="shop-button shop-button-secondary" disabled={atLimit} onClick={() => cart.add(product)}><ShoppingCart size={19} />{atLimit ? 'Ya en tu carrito' : 'Agregar al carrito'}</button>}</div>;
-  return <div className="product-page shop-shell">
+  return <div className="product-page shop-shell" data-material={product.material}>
     <nav className="product-breadcrumb" aria-label="Ruta de navegación"><Link to={catalogReturn}>Catálogo</Link><span aria-hidden="true">/</span><Link to={categoryUrl}>{category?.label || 'Piezas'}</Link><span aria-hidden="true">/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-layout" aria-label={product.name}>
       <div className={`product-gallery${images.length > 1 ? ' has-thumbnails' : ''}`}>
@@ -87,7 +88,7 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
       <section className="product-related" aria-label="También te puede interesar">
         <div className="product-related-heading">
           <h2>También te puede interesar</h2>
-          <Link to="/catalogo" className="shop-text-link">Ver todo</Link>
+          <Link to={`/catalogo?material=${encodeURIComponent(product.material)}`} className="shop-text-link">Ver todo</Link>
         </div>
         <div className="shop-product-grid">
           {relatedProducts.map(related => <JewelryCard key={related.id} product={related} />)}
@@ -106,7 +107,8 @@ export default function ProductDetail({ products, error = '', cart }) {
   const catalogReturn = typeof candidate === 'string' && (candidate === '/catalogo' || candidate.startsWith('/catalogo?')) ? candidate : '/catalogo';
   const relatedProducts = useMemo(() => {
     if (!product) return [];
-    return relatedPieces(product, products);
+    // Suggestions stay in the piece's own material, like the catalogue.
+    return relatedPieces(product, products.filter(item => item.material === product.material));
   }, [product, products]);
   useDocumentMeta({ title: product?.name, description: product?.description, image: product?.image });
   if (!product) return <div className="shop-shell catalog-empty"><h1>{error ? 'No pudimos cargar esta pieza' : 'Esta pieza ya no está en el catálogo'}</h1><p>{error ? 'Usa el botón de reintentar para volver a cargar el catálogo.' : 'Descubre otras joyas o escríbenos para encontrar una alternativa.'}</p><Link to={catalogReturn} className="shop-button"><ArrowLeft size={17} />Volver al catálogo</Link></div>;

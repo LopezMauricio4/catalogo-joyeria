@@ -1,17 +1,18 @@
 /* ==========================================================================
    Color del catálogo según el material elegido.
    Oro 18k → beige (arena cálida).  Oro laminado 18k → verde bosque.
+   Se aplica al catálogo y a la ficha de cada pieza.
    Así el cliente sabe siempre qué material está viendo, sin leerlo.
    Contraste: texto ≥ 4,5:1 y bordes de controles ≥ 3:1 en ambos fondos.
    ========================================================================== */
 
-.catalog-page[data-material] {
+:is(.catalog-page, .product-page)[data-material] {
   --catalog-bg: var(--color-sand);
   --catalog-ink: var(--color-ink);
   --catalog-muted: var(--color-ink-muted);
   --catalog-line: rgb(11 37 27 / .16);
 }
-.catalog-page[data-material='laminado'] {
+:is(.catalog-page, .product-page)[data-material='laminado'] {
   --catalog-bg: var(--color-forest-800);
   --catalog-ink: var(--color-ivory);
   --catalog-muted: var(--color-forest-100);
@@ -20,14 +21,14 @@
 }
 
 /* El fondo cubre toda la ventana, no solo la columna del catálogo. */
-#root > div:has(.catalog-page[data-material]),
-html:has(.catalog-page[data-material]) { background-color: var(--color-sand); }
-#root > div:has(.catalog-page[data-material='laminado']),
-html:has(.catalog-page[data-material='laminado']) { background-color: var(--color-forest-800); }
+#root > div:has(:is(.catalog-page, .product-page)[data-material]),
+html:has(:is(.catalog-page, .product-page)[data-material]) { background-color: var(--color-sand); }
+#root > div:has(:is(.catalog-page, .product-page)[data-material='laminado']),
+html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { background-color: var(--color-forest-800); }
 
 /* Cambio de material: el color se funde en lugar de saltar. */
 @media (prefers-reduced-motion: no-preference) {
-  #root > div:has(.catalog-page),
+  #root > div:has(.catalog-page, .product-page),
   .catalog-page .catalog-controls { transition: background-color 360ms var(--ease-luxury), box-shadow 360ms var(--ease-luxury); }
 }
 
@@ -41,90 +42,90 @@ html:has(.catalog-page[data-material='laminado']) { background-color: var(--colo
 .catalog-page .catalog-toolbar > p { color: var(--catalog-muted); }
 
 /* Oro 18k (beige): fotos y esqueletos un tono más hondo para que no se pierdan. */
-.catalog-page[data-material='oro-18k'] :is(.jewel-card-photo, .product-image-placeholder) { background: #e6d9c5; }
-.catalog-page[data-material='oro-18k'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: #e2d3bc; }
+:is(.catalog-page, .product-page)[data-material='oro-18k'] :is(.jewel-card-photo, .product-image-placeholder) { background: #e6d9c5; }
+:is(.catalog-page, .product-page)[data-material='oro-18k'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: #e2d3bc; }
 
 /* ---------- Oro laminado (verde): texto claro sobre el bosque ---------- */
-.catalog-page[data-material='laminado'] :is(h1, h2, h3) { color: var(--catalog-ink); }
+:is(.catalog-page, .product-page)[data-material='laminado'] :is(h1, h2, h3):not(.shop-dialog *) { color: var(--catalog-ink); }
 
 /* Selector de material */
-.catalog-page[data-material='laminado'] .catalog-materials.material-segmented {
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented {
   border-color: var(--color-forest-300);
   background: rgb(247 243 238 / .06);
 }
-.catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material] { color: var(--color-ivory); }
-.catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--color-forest-900); }
-.catalog-page[data-material='laminado'] .material-segmented-indicator,
-.catalog-page[data-material='laminado'] .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] {
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented button[data-material] { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--color-forest-900); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .material-segmented-indicator,
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] {
   background: var(--color-ivory);
   box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 2px 8px rgb(0 0 0 / .18);
 }
 @media (hover: hover) and (pointer: fine) {
-  .catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='false']:hover { color: white; }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='false']:hover { color: white; }
 }
 
 /* Botón Filtros, orden y etiquetas aplicadas */
-.catalog-page[data-material='laminado'] .catalog-filter-button,
-.catalog-page[data-material='laminado'] .catalog-sort select,
-.catalog-page[data-material='laminado'] .catalog-active-filters button:not(.catalog-reset) {
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-filter-button,
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-sort select,
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-active-filters button:not(.catalog-reset) {
   border-color: var(--color-forest-300);
   background: rgb(247 243 238 / .06);
   color: var(--color-ivory);
 }
-.catalog-page[data-material='laminado'] .catalog-sort select option { color: var(--color-ink); }
-.catalog-page[data-material='laminado'] .catalog-sort svg { color: var(--color-ivory); }
-.catalog-page[data-material='laminado'] .catalog-filter-button > span { background: var(--color-ivory); color: var(--color-forest-900); }
-.catalog-page[data-material='laminado'] .catalog-active-filters .catalog-reset { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-sort select option { color: var(--color-ink); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-sort svg { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-filter-button > span { background: var(--color-ivory); color: var(--color-forest-900); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-active-filters .catalog-reset { color: var(--color-ivory); }
 @media (hover: hover) and (pointer: fine) {
-  .catalog-page[data-material='laminado'] :is(.catalog-filter-button, .catalog-sort select):hover {
+  :is(.catalog-page, .product-page)[data-material='laminado'] :is(.catalog-filter-button, .catalog-sort select):hover {
     background: rgb(247 243 238 / .12);
     border-color: var(--color-forest-200);
   }
 }
 
 /* Tipos de joya: escritorio (pestañas) y móvil (pastillas) */
-.catalog-page[data-material='laminado'] .catalog-categories button { color: var(--color-forest-100); }
-.catalog-page[data-material='laminado'] .catalog-categories button[aria-pressed='true'],
-.catalog-page[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] {
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-categories button { color: var(--color-forest-100); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-categories button[aria-pressed='true'],
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] {
   border-color: var(--color-ivory);
   background: var(--color-ivory);
   color: var(--color-forest-900);
 }
-.catalog-page[data-material='laminado'] .catalog-category-scroll { color: var(--color-ivory); }
-.catalog-page[data-material='laminado'] .catalog-category-count { color: var(--color-forest-200); }
-.catalog-page[data-material='laminado'] button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-category-scroll { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-category-count { color: var(--color-forest-200); }
+:is(.catalog-page, .product-page)[data-material='laminado'] button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
 @media (hover: hover) and (pointer: fine) {
-  .catalog-page[data-material='laminado'] .catalog-categories button[aria-pressed='false']:hover {
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-categories button[aria-pressed='false']:hover {
     background: rgb(247 243 238 / .1);
     border-color: var(--color-forest-300);
   }
 }
 @media (max-width: 767px) {
-  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button {
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button {
     border-color: var(--color-forest-300);
     background: rgb(247 243 238 / .06);
     color: var(--color-ivory);
   }
-  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button .catalog-category-count { color: var(--color-forest-200); }
-  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button .catalog-category-count { color: var(--color-forest-200); }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
 }
 
 /* Tarjetas de producto */
-.catalog-page[data-material='laminado'] :is(.jewel-card-photo, .product-image-placeholder) { background: #22453b; color: var(--color-forest-100); }
-.catalog-page[data-material='laminado'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: rgb(247 243 238 / .1); }
-.catalog-page[data-material='laminado'] .jewel-card-material { color: var(--color-gold-200); }
-.catalog-page[data-material='laminado'] .jewel-card-price { color: var(--color-ivory); }
-.catalog-page[data-material='laminado'] .jewel-card-price > span { color: var(--color-forest-200); }
+:is(.catalog-page, .product-page)[data-material='laminado'] :is(.jewel-card-photo, .product-image-placeholder) { background: #22453b; color: var(--color-forest-100); }
+:is(.catalog-page, .product-page)[data-material='laminado'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: rgb(247 243 238 / .1); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .jewel-card-material { color: var(--color-gold-200); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .jewel-card-price { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .jewel-card-price > span { color: var(--color-forest-200); }
 
 /* Foco visible sobre verde */
-.catalog-page[data-material='laminado'] :is(button, select, a):focus-visible { outline-color: var(--color-gold-200); }
+:is(.catalog-page, .product-page)[data-material='laminado'] :is(button, select, a):focus-visible { outline-color: var(--color-gold-200); }
 
 /* Sin resultados, avisos y bloque de asesoría */
-.catalog-page[data-material='laminado'] .catalog-empty :is(p, svg) { color: var(--color-forest-100); }
-.catalog-page[data-material='laminado'] .catalog-empty .shop-button { background: var(--color-ivory); border-color: var(--color-ivory); color: var(--color-forest-900); }
-.catalog-page[data-material='laminado'] .catalog-empty .shop-text-link { color: var(--color-ivory); }
-.catalog-page[data-material='laminado'] .shop-form-error { color: #f6b8ab; }
-.catalog-page[data-material='laminado'] .catalog-concierge {
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-empty :is(p, svg) { color: var(--color-forest-100); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-empty .shop-button { background: var(--color-ivory); border-color: var(--color-ivory); color: var(--color-forest-900); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-empty .shop-text-link { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .shop-form-error { color: #f6b8ab; }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-concierge {
   border: 1px solid rgb(247 243 238 / .16);
   background: var(--color-forest-900);
 }
@@ -150,8 +151,54 @@ html:has(.catalog-page[data-material='laminado']) { background-color: var(--colo
 
 /* En móvil el botón Filtros va sin caja, igual que en beige. */
 @media (max-width: 767px) {
-  .catalog-page[data-material='laminado'] .catalog-filter-button { border-color: transparent; background: transparent; }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-filter-button { border-color: transparent; background: transparent; }
 }
 
 /* Oro 18k: el carril del selector toma el marfil de la marca, no el verde claro. */
-.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented { background: var(--color-ivory-soft); }
+:is(.catalog-page, .product-page)[data-material='oro-18k'] .catalog-materials.material-segmented { background: var(--color-ivory-soft); }
+
+/* ==========================================================================
+   Ficha de la pieza
+   ========================================================================== */
+.product-page[data-material='oro-18k'] .product-main-photo { background: #e6d9c5; }
+.product-page[data-material] :is(.product-price-row, .product-details, .product-reference) { border-color: var(--catalog-line); }
+
+.product-page[data-material='laminado'] .product-main-photo { background: #22453b; }
+.product-page[data-material='laminado'] .product-gallery-thumbnails button[aria-pressed='true'] { border-color: var(--color-ivory); }
+.product-page[data-material='laminado'] .product-breadcrumb { color: var(--color-forest-100); }
+.product-page[data-material='laminado'] .product-breadcrumb [aria-current] { color: var(--color-ivory); }
+.product-page[data-material='laminado'] .product-price { color: var(--color-ivory); }
+.product-page[data-material='laminado'] :is(.product-disclosure dt, .product-legal-note, .product-legal-links, .product-warranty h2, .product-purchase > span) { color: var(--color-forest-200); }
+.product-page[data-material='laminado'] :is(.product-details li, .product-reference) { color: var(--color-forest-100); }
+.product-page[data-material='laminado'] :is(.product-description-toggle, .shop-text-link) { color: var(--color-ivory); }
+.product-page[data-material='laminado'] .product-warranty-link a {
+  border-color: var(--color-forest-300);
+  background: rgb(247 243 238 / .06);
+  color: var(--color-ivory);
+}
+
+/* Botones: el principal pasa a marfil para destacar sobre el verde. */
+.product-page[data-material='laminado'] .shop-button:not(.shop-dialog *) {
+  border-color: var(--color-ivory);
+  background: var(--color-ivory);
+  color: var(--color-forest-900);
+}
+.product-page[data-material='laminado'] .shop-button.shop-button-secondary:not(.shop-dialog *) {
+  border-color: var(--color-forest-200);
+  background: transparent;
+  color: var(--color-ivory);
+}
+.product-page[data-material='laminado'] .shop-button.shop-button-secondary:disabled { border-color: var(--color-forest-400); color: var(--color-forest-200); }
+@media (hover: hover) and (pointer: fine) {
+  .product-page[data-material='laminado'] .shop-button:not(.shop-dialog *):hover { background: white; }
+  .product-page[data-material='laminado'] .shop-button.shop-button-secondary:not(.shop-dialog *):hover { background: rgb(247 243 238 / .1); }
+}
+
+/* Barra fija de compra (móvil) */
+.product-page[data-material='laminado'] .product-quick-purchase {
+  border-top-color: var(--catalog-line);
+  background: var(--color-forest-900);
+}
+.product-page[data-material='laminado'] .product-quick-purchase span { color: var(--color-forest-100); }
+.product-page[data-material='laminado'] .product-quick-purchase strong { color: var(--color-ivory); }
+.product-page[data-material='laminado'] :is(.product-description, .product-warranty p, .product-purchase p, .product-disclosure dd) { color: var(--color-forest-50); }
