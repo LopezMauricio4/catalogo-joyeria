@@ -12,7 +12,6 @@ import { generateProductMessage, getCatalogOrigin } from '../utils/whatsappGener
 import { stockLimit } from '../utils/cart';
 import { readProductDisclosure } from '../utils/productDisclosure';
 import { categories } from '../data/mockProducts';
-import '../styles/catalog-material-theme.css';
 
 function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const disclosure = readProductDisclosure(product.features);

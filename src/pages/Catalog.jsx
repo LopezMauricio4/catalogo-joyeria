@@ -6,8 +6,6 @@ import JewelryCard from '../components/JewelryCard';
 import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import CatalogFilters from '../components/CatalogFilters';
 import MaterialSegmented from '../components/MaterialSegmented';
-import '../styles/catalog-filters.css';
-import '../styles/catalog-material-theme.css';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { categories } from '../data/mockProducts';
