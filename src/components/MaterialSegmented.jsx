@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { materialNames } from '../utils/catalog';
 
-const options = Object.entries({ '': 'Todos', ...materialNames });
+// Only one material at a time: oro 18k and oro laminado are never shown together.
+const options = Object.entries(materialNames);
 
 /** Material picker as a segmented control; a single indicator slides to the chosen option. */
 export default function MaterialSegmented({ value, onChange }) {

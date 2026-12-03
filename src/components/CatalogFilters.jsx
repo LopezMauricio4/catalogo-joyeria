@@ -4,7 +4,8 @@ import BottomSheet from './BottomSheet';
 import { categories } from '../data/mockProducts';
 import { filterProducts, materialNames, validatePriceRange, categoriesWithProducts, pricePresets, sortOptions } from '../utils/catalog';
 
-const emptyDraft = { material: '', category: '', min: '', max: '', sort: 'featured' };
+// Material is not part of the reset: the collection always shows one material.
+const emptyDraft = { category: '', min: '', max: '', sort: 'featured' };
 
 // A selected option carries a check mark, so its state never depends on colour alone.
 const Option = ({ pressed, children, ...props }) => <button type="button" aria-pressed={pressed} {...props}>
@@ -32,7 +33,7 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
     : <>Ver <span key={count} className="filter-count-tick">{count}</span> {count === 1 ? 'pieza' : 'piezas'}</>;
   const isEmptyDraft = Object.keys(emptyDraft).every(key => draft[key] === emptyDraft[key]);
   const blocked = isLoading || Boolean(error) || (!rangeError && count === 0);
-  const active = Number(Boolean(filters.material)) + Number(Boolean(filters.category)) + Number(Boolean(filters.min || filters.max));
+  const active = Number(Boolean(filters.category)) + Number(Boolean(filters.min || filters.max));
   const begin = () => { setDraft({ ...emptyDraft, ...filters }); setSubmitted(false); setUndoDraft(null); setOpen(true); };
   const submit = event => {
     event.preventDefault();
@@ -52,7 +53,7 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
       <form onSubmit={submit} className="mobile-filter-form" noValidate>
         <div className="filter-sheet-body">
           <fieldset><legend>Material</legend><div className="filter-sheet-options">
-            {Object.entries({ '': 'Todos', ...materialNames }).map(([value, label]) => <Option key={value} pressed={draft.material === value} onClick={() => select('material', value)}>{label}</Option>)}
+            {Object.entries(materialNames).map(([value, label]) => <Option key={value} pressed={draft.material === value} onClick={() => select('material', value)}>{label}</Option>)}
           </div></fieldset>
           <fieldset><legend>Tipo de joya</legend><div className="filter-sheet-options">
             {[{ key: '', label: 'Todas las piezas' }, ...orderedCategories].map(category => {
@@ -80,7 +81,7 @@ export default function CatalogFilters({ filters, products, onApply, isLoading, 
           <p role="status" aria-live="polite" className={!error && !rangeError && count > 0 ? 'sr-only' : undefined}>{isLoading ? 'Cargando piezas…' : error ? 'El catálogo no está disponible.' : rangeError ? 'Revisa el rango de precios.' : count === 0 ? 'Ninguna pieza coincide. Prueba otra opción o restablece los filtros.' : `${count} ${count === 1 ? 'pieza coincide' : 'piezas coinciden'} con tu selección.`}</p>
           <div>{undoDraft
             ? <button type="button" className="filter-sheet-reset" onClick={() => { setDraft(undoDraft); setUndoDraft(null); }}><Undo2 size={16} aria-hidden="true" />Deshacer</button>
-            : <button type="button" className="filter-sheet-reset" disabled={isEmptyDraft} onClick={() => { setUndoDraft(draft); setDraft(emptyDraft); setSubmitted(false); }}>Restablecer</button>}<button type="submit" className="filter-sheet-apply" disabled={blocked}>{applyLabel}{!blocked && <ArrowRight size={18} aria-hidden="true" />}</button></div>
+            : <button type="button" className="filter-sheet-reset" disabled={isEmptyDraft} onClick={() => { setUndoDraft(draft); setDraft(current => ({ ...current, ...emptyDraft })); setSubmitted(false); }}>Restablecer</button>}<button type="submit" className="filter-sheet-apply" disabled={blocked}>{applyLabel}{!blocked && <ArrowRight size={18} aria-hidden="true" />}</button></div>
         </footer>
       </form>
     </BottomSheet>

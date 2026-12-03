@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Color del catálogo según el material elegido.
+   Oro 18k → beige (arena cálida).  Oro laminado 18k → verde bosque.
+   Así el cliente sabe siempre qué material está viendo, sin leerlo.
+   Contraste: texto ≥ 4,5:1 y bordes de controles ≥ 3:1 en ambos fondos.
+   ========================================================================== */
+
+.catalog-page[data-material] {
+  --catalog-bg: var(--color-sand);
+  --catalog-ink: var(--color-ink);
+  --catalog-muted: var(--color-ink-muted);
+  --catalog-line: rgb(11 37 27 / .16);
+}
+.catalog-page[data-material='laminado'] {
+  --catalog-bg: var(--color-forest-800);
+  --catalog-ink: var(--color-ivory);
+  --catalog-muted: var(--color-forest-100);
+  --catalog-line: rgb(247 243 238 / .18);
+  color: var(--catalog-ink);
+}
+
+/* El fondo cubre toda la ventana, no solo la columna del catálogo. */
+#root > div:has(.catalog-page[data-material]),
+html:has(.catalog-page[data-material]) { background-color: var(--color-sand); }
+#root > div:has(.catalog-page[data-material='laminado']),
+html:has(.catalog-page[data-material='laminado']) { background-color: var(--color-forest-800); }
+
+/* Cambio de material: el color se funde en lugar de saltar. */
+@media (prefers-reduced-motion: no-preference) {
+  #root > div:has(.catalog-page),
+  .catalog-page .catalog-controls { transition: background-color 360ms var(--ease-luxury), box-shadow 360ms var(--ease-luxury); }
+}
+
+.catalog-page .catalog-controls { border-top-color: var(--catalog-line); }
+@media (max-width: 767px) {
+  .catalog-page .catalog-controls {
+    background: var(--catalog-bg);
+    box-shadow: 0 0 0 100vmax var(--catalog-bg), 0 1px 0 100vmax var(--catalog-line);
+  }
+}
+.catalog-page .catalog-toolbar > p { color: var(--catalog-muted); }
+
+/* Oro 18k (beige): fotos y esqueletos un tono más hondo para que no se pierdan. */
+.catalog-page[data-material='oro-18k'] :is(.jewel-card-photo, .product-image-placeholder) { background: #e6d9c5; }
+.catalog-page[data-material='oro-18k'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: #e2d3bc; }
+
+/* ---------- Oro laminado (verde): texto claro sobre el bosque ---------- */
+.catalog-page[data-material='laminado'] :is(h1, h2, h3) { color: var(--catalog-ink); }
+
+/* Selector de material */
+.catalog-page[data-material='laminado'] .catalog-materials.material-segmented {
+  border-color: var(--color-forest-300);
+  background: rgb(247 243 238 / .06);
+}
+.catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material] { color: var(--color-ivory); }
+.catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--color-forest-900); }
+.catalog-page[data-material='laminado'] .material-segmented-indicator,
+.catalog-page[data-material='laminado'] .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] {
+  background: var(--color-ivory);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 2px 8px rgb(0 0 0 / .18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='laminado'] .catalog-materials.material-segmented button[data-material][aria-pressed='false']:hover { color: white; }
+}
+
+/* Botón Filtros, orden y etiquetas aplicadas */
+.catalog-page[data-material='laminado'] .catalog-filter-button,
+.catalog-page[data-material='laminado'] .catalog-sort select,
+.catalog-page[data-material='laminado'] .catalog-active-filters button:not(.catalog-reset) {
+  border-color: var(--color-forest-300);
+  background: rgb(247 243 238 / .06);
+  color: var(--color-ivory);
+}
+.catalog-page[data-material='laminado'] .catalog-sort select option { color: var(--color-ink); }
+.catalog-page[data-material='laminado'] .catalog-sort svg { color: var(--color-ivory); }
+.catalog-page[data-material='laminado'] .catalog-filter-button > span { background: var(--color-ivory); color: var(--color-forest-900); }
+.catalog-page[data-material='laminado'] .catalog-active-filters .catalog-reset { color: var(--color-ivory); }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='laminado'] :is(.catalog-filter-button, .catalog-sort select):hover {
+    background: rgb(247 243 238 / .12);
+    border-color: var(--color-forest-200);
+  }
+}
+
+/* Tipos de joya: escritorio (pestañas) y móvil (pastillas) */
+.catalog-page[data-material='laminado'] .catalog-categories button { color: var(--color-forest-100); }
+.catalog-page[data-material='laminado'] .catalog-categories button[aria-pressed='true'],
+.catalog-page[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] {
+  border-color: var(--color-ivory);
+  background: var(--color-ivory);
+  color: var(--color-forest-900);
+}
+.catalog-page[data-material='laminado'] .catalog-category-scroll { color: var(--color-ivory); }
+.catalog-page[data-material='laminado'] .catalog-category-count { color: var(--color-forest-200); }
+.catalog-page[data-material='laminado'] button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='laminado'] .catalog-categories button[aria-pressed='false']:hover {
+    background: rgb(247 243 238 / .1);
+    border-color: var(--color-forest-300);
+  }
+}
+@media (max-width: 767px) {
+  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button {
+    border-color: var(--color-forest-300);
+    background: rgb(247 243 238 / .06);
+    color: var(--color-ivory);
+  }
+  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button .catalog-category-count { color: var(--color-forest-200); }
+  .catalog-page[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
+}
+
+/* Tarjetas de producto */
+.catalog-page[data-material='laminado'] :is(.jewel-card-photo, .product-image-placeholder) { background: #22453b; color: var(--color-forest-100); }
+.catalog-page[data-material='laminado'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: rgb(247 243 238 / .1); }
+.catalog-page[data-material='laminado'] .jewel-card-material { color: var(--color-gold-200); }
+.catalog-page[data-material='laminado'] .jewel-card-price { color: var(--color-ivory); }
+.catalog-page[data-material='laminado'] .jewel-card-price > span { color: var(--color-forest-200); }
+
+/* Foco visible sobre verde */
+.catalog-page[data-material='laminado'] :is(button, select, a):focus-visible { outline-color: var(--color-gold-200); }
+
+/* Sin resultados, avisos y bloque de asesoría */
+.catalog-page[data-material='laminado'] .catalog-empty :is(p, svg) { color: var(--color-forest-100); }
+.catalog-page[data-material='laminado'] .catalog-empty .shop-button { background: var(--color-ivory); border-color: var(--color-ivory); color: var(--color-forest-900); }
+.catalog-page[data-material='laminado'] .catalog-empty .shop-text-link { color: var(--color-ivory); }
+.catalog-page[data-material='laminado'] .shop-form-error { color: #f6b8ab; }
+.catalog-page[data-material='laminado'] .catalog-concierge {
+  border: 1px solid rgb(247 243 238 / .16);
+  background: var(--color-forest-900);
+}
+
+/* «También hay N piezas en el otro material» (búsquedas) */
+.catalog-other-material {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--catalog-muted);
+}
+.catalog-other-material button {
+  min-height: 44px;
+  color: var(--catalog-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* En móvil el botón Filtros va sin caja, igual que en beige. */
+@media (max-width: 767px) {
+  .catalog-page[data-material='laminado'] .catalog-filter-button { border-color: transparent; background: transparent; }
+}
+
+/* Oro 18k: el carril del selector toma el marfil de la marca, no el verde claro. */
+.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented { background: var(--color-ivory-soft); }

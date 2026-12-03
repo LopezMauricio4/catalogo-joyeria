@@ -27,21 +27,27 @@ test('los empates conservan el orden original y las categorías vacías quedan a
   assert.deepEqual(orderCategoriesByProductCount(categories, products, 'laminado').map(category => category.key), ['cadenas', 'anillos', 'sin-piezas']);
   assert.deepEqual(orderCategoriesByProductCount(categories, []), categories);
 });
-test('el catálogo general no oculta materiales sin una selección explícita válida', () => {
+test('el catálogo nunca mezcla materiales: sin uno válido en el enlace abre oro 18k', () => {
   for (const query of ['', 'material=', 'material=otro', 'material=toString']) {
-    const filters = readCollectionFilters(new URLSearchParams(query));
-    assert.equal(filters.material, '');
-    assert.equal(filterProducts(products, filters).length, products.length);
+    const filters = readCollectionFilters(new URLSearchParams(query), products);
+    assert.equal(filters.material, 'oro-18k');
+    assert.deepEqual(filterProducts(products, filters).map(product => product.id), ['gold-ring']);
   }
 });
-test('una categoría del inicio incluye sus piezas de ambos materiales', () => {
-  const filters = readCollectionFilters(new URLSearchParams('categoria=cadenas'));
+test('una categoría del inicio sin piezas en oro 18k abre en oro laminado', () => {
+  const filters = readCollectionFilters(new URLSearchParams('categoria=cadenas'), products);
+  assert.equal(filters.material, 'laminado');
   assert.deepEqual(filterProducts(products, filters).map(product => product.id), ['laminated-chain']);
   assert.equal(resetCollectionFilters(new URLSearchParams('categoria=cadenas')).toString(), '');
 });
-test('la búsqueda global encuentra piezas fuera del material y la categoría anteriores', () => {
-  const filters = readCollectionFilters(catalogSearchParams('Cadena'));
-  assert.deepEqual(filterProducts(products, filters).map(product => product.id), ['laminated-chain']);
+test('la búsqueda abre el material donde hay resultados, prefiriendo oro 18k', () => {
+  const chain = readCollectionFilters(catalogSearchParams('Cadena'), products);
+  assert.equal(chain.material, 'laminado');
+  assert.deepEqual(filterProducts(products, chain).map(product => product.id), ['laminated-chain']);
+  const ring = readCollectionFilters(catalogSearchParams('Anillo'), products);
+  assert.equal(ring.material, 'oro-18k');
+  assert.deepEqual(filterProducts(products, ring).map(product => product.id), ['gold-ring']);
+  assert.equal(readCollectionFilters(catalogSearchParams('Cadena')).material, 'oro-18k');
   assert.equal(catalogSearchParams('').toString(), '');
 });
 test('todas las piezas y limpiar filtros conservan la colección seleccionada', () => {

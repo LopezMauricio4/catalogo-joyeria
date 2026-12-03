@@ -7,10 +7,11 @@ import ProductCardSkeleton from '../components/ProductCardSkeleton';
 import CatalogFilters from '../components/CatalogFilters';
 import MaterialSegmented from '../components/MaterialSegmented';
 import '../styles/catalog-filters.css';
+import '../styles/catalog-material-theme.css';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { categories } from '../data/mockProducts';
-import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets, sortOptions } from '../utils/catalog';
+import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets, sortOptions, materialNames } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
 
 export default function Catalog({ products, isLoading = false, error = '', isSearching = false }) {
@@ -20,7 +21,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   }, [isSearching]);
   useDocumentMeta({ title: 'Catálogo', description: 'Descubre joyas en oro 18k y oro laminado. Elige tu pieza y recibe asesoría para comprar por WhatsApp.' });
   const [params, setParams] = useSearchParams();
-  const filters = readCollectionFilters(params);
+  const filters = readCollectionFilters(params, products);
   const orderedCategories = categoriesWithProducts(categories, products, filters.material, filters.category);
   const categoryScroll = useRef(null);
   const chipScroll = useRef(null);
@@ -35,7 +36,10 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'instant' });
   }, [filters.category, isLoading]);
-  const filtered = useMemo(() => filterProducts(products, readCollectionFilters(params)), [products, params]);
+  const filtered = useMemo(() => filterProducts(products, readCollectionFilters(params, products)), [products, params]);
+  // A search only looks in the chosen material; say so when the other one also has matches.
+  const otherMaterial = Object.keys(materialNames).find(key => key !== filters.material);
+  const otherMatches = filters.search ? filterProducts(products, { ...filters, material: otherMaterial }).length : 0;
   const advancedCount = Number(Boolean(filters.min || filters.max));
   const hasFilters = Boolean(filters.category || filters.search || advancedCount);
   const rangeError = validatePriceRange(filters.min, filters.max);
@@ -52,9 +56,11 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   const categoryChips = <div ref={chipScroll} className="catalog-toolbar-categories" role="group" aria-label="Tipo de joya">
     {[{ key: '', label: 'Todas' }, ...orderedCategories].map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
   </div>;
-  const materialPicker = <MaterialSegmented value={filters.material} onChange={material => update({ material })} />;
+  // Changing material keeps the jewel type only if that material has pieces of it.
+  const changeMaterial = material => update({ material, categoria: products.some(product => product.material === material && product.category === filters.category) ? filters.category : '' });
+  const materialPicker = <MaterialSegmented value={filters.material} onChange={changeMaterial} />;
   return (
-    <div className="catalog-page shop-shell" {...pressFeedback}>
+    <div className="catalog-page shop-shell" data-material={filters.material} {...pressFeedback}>
       {isSearching && <h1 className="sr-only">Buscar joyas</h1>}
       {!isSearching && <>
       <header className="catalog-intro catalog-material-intro">
@@ -88,6 +94,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
           <button className="catalog-reset" onClick={reset}>Limpiar filtros</button>
         </div>}
         {rangeError && <p role="alert" className="shop-form-error">{rangeError} Abre Filtros para corregirlo.</p>}
+        {otherMatches > 0 && !isLoading && <p className="catalog-other-material">También hay {otherMatches} {otherMatches === 1 ? 'pieza' : 'piezas'} en {materialNames[otherMaterial]}. <button type="button" onClick={() => changeMaterial(otherMaterial)}>Ver en {materialNames[otherMaterial]}</button></p>}
       </section>
 
       {isLoading ? <section aria-label="Cargando catálogo" aria-busy="true" className="shop-product-grid">{Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)}</section> : error ? null : filtered.length ? <section className="shop-product-grid" aria-label="Piezas del catálogo">{filtered.map((product, index) => <JewelryCard key={product.id} product={product} eager={index < 2} />)}</section> : <section className="catalog-empty"><Search size={30} strokeWidth={1} /><h2>{products.length ? 'Tu joya aún te espera' : 'Estamos preparando la colección'}</h2><p>{products.length ? 'Prueba otra palabra o ajusta los filtros para descubrir más piezas.' : 'Escríbenos y te ayudamos a encontrar una pieza para ti.'}</p>{hasFilters && <button className="shop-button" onClick={reset}>Ver todas las piezas</button>}<WhatsAppAdvisorButton message={'Hola, quiero ayuda para encontrar una joya.'} className="shop-text-link"><WhatsAppIcon size={17} />Pedir asesoría</WhatsAppAdvisorButton></section>}

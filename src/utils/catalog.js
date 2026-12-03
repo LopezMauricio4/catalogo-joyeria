@@ -13,13 +13,22 @@ export const readCatalogFilters = (params) => ({
   search: params.get('q') || '', sort: params.get('orden') || 'featured',
   min: params.get('min') || '', max: params.get('max') || '',
 });
-export const readCollectionFilters = params => {
+export const isMaterial = value => Object.hasOwn(materialNames, value);
+export const DEFAULT_MATERIAL = 'oro-18k';
+// The collection always shows a single material, so oro 18k and oro laminado never mix.
+// Without a valid material in the link, it opens in oro 18k; if a search or category has
+// nothing there but has pieces in the other material, it opens in that one instead.
+export const readCollectionFilters = (params, products = []) => {
   const filters = readCatalogFilters(params);
-  return { ...filters, material: Object.hasOwn(materialNames, filters.material) ? filters.material : '' };
+  if (isMaterial(filters.material)) return filters;
+  const other = Object.keys(materialNames).find(key => key !== DEFAULT_MATERIAL);
+  const matches = material => filterProducts(products, { ...filters, material }).length;
+  const material = (filters.search || filters.category) && products.length && !matches(DEFAULT_MATERIAL) && matches(other) ? other : DEFAULT_MATERIAL;
+  return { ...filters, material };
 };
 export const resetCollectionFilters = params => {
-  const { material } = readCollectionFilters(params);
-  return new URLSearchParams(material ? { material } : {});
+  const { material } = readCatalogFilters(params);
+  return new URLSearchParams(isMaterial(material) ? { material } : {});
 };
 export const catalogSearchParams = query => new URLSearchParams(query ? { q: query } : {});
 export const orderCategoriesByProductCount = (categories, products, material = '') => {
