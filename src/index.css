@@ -1373,3 +1373,12 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .product-zoom-trigger > img,
   .product-zoom-trigger > .product-image-placeholder { max-height:calc(100dvh - 120px); }
 }
+
+/* Cabecera del catálogo: el título y su nota a la izquierda, el selector de material a la derecha
+   en la misma fila (desde tableta), para que las joyas suban. En móvil siguen apilados. */
+.catalog-material-note { margin-top:6px; font-size:15px; line-height:1.5; color:var(--catalog-muted, var(--color-ink-muted)); }
+@media(min-width:768px) {
+  .catalog-material-intro.catalog-intro { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:32px; }
+  .catalog-material-intro .catalog-material-filter { width:auto; flex-shrink:0; }
+}
+@media(max-width:767px) { .catalog-material-note { margin-top:4px; font-size:14px; } }

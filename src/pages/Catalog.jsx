@@ -12,6 +12,12 @@ import { categories } from '../data/mockProducts';
 import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets, sortOptions, materialNames } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
 
+// One real line per material under the title, so the difference is clear at a glance.
+const materialNotes = {
+  'oro-18k': 'Garantía de por vida en el material.',
+  laminado: 'Garantía de 1 año por cambio de tonalidad.',
+};
+
 export default function Catalog({ products, isLoading = false, error = '', isSearching = false }) {
   const pressFeedback = usePressFeedback();
   useEffect(() => {
@@ -62,7 +68,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
       {isSearching && <h1 className="sr-only">Buscar joyas</h1>}
       {!isSearching && <>
       <header className="catalog-intro catalog-material-intro">
-        <div><h1>Catálogo de joyas</h1></div>
+        <div><h1>Catálogo de joyas</h1><p className="catalog-material-note">{materialNotes[filters.material]}</p></div>
         {materialPicker}
       </header>
       </>}
