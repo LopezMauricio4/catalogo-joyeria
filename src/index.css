@@ -1361,3 +1361,15 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .guarantees-section { margin-top: 56px; }
   .guarantees-section .shop-button { width: 100%; }
 }
+
+/* Ficha en escritorio: miniaturas en columna a la izquierda de la foto y galería fija al bajar,
+   para que la joya siga a la vista mientras se lee la información y se usan los botones. */
+@media(min-width:1024px) {
+  .product-gallery { position:sticky; top:96px; }
+  .product-gallery.has-thumbnails { grid-template-columns:80px minmax(0,1fr); gap:14px; }
+  .product-gallery.has-thumbnails .product-gallery-thumbnails { order:-1; align-self:stretch; contain:size; flex-direction:column; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; padding:2px 2px 2px 0; }
+  .product-gallery.has-thumbnails .product-gallery-thumbnails button { width:76px; }
+  .product-main-photo { max-height:calc(100dvh - 120px); }
+  .product-zoom-trigger > img,
+  .product-zoom-trigger > .product-image-placeholder { max-height:calc(100dvh - 120px); }
+}

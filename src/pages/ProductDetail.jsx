@@ -17,11 +17,17 @@ import '../styles/catalog-material-theme.css';
 function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const disclosure = readProductDisclosure(product.features);
   const hasMeasurements = ['cadenas', 'pulseras'].includes(product.category);
-  const features = (product.features || []).filter(feature => hasMeasurements || !feature.startsWith('Medidas: '));
+  const materialName = materialNames[product.material] || product.material;
+  const sameAsMaterial = value => value.trim().toLocaleLowerCase('es') === String(materialName).toLocaleLowerCase('es');
+  // The material label next to the price already names the material: the list and the
+  // "Material" row only appear when they add something (a composition, real details).
+  const features = (product.features || []).filter(feature => !feature.startsWith('Medidas: ') && !feature.startsWith('Composición: ') && !sameAsMaterial(feature));
+  const composition = disclosure.composition && !sameAsMaterial(disclosure.composition) ? disclosure.composition : '';
   const [selected, setSelected] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailsId = useId();
+  const descriptionId = useId();
   const extraDetailsId = useId();
   const purchaseRef = useRef(null);
   const [showMobilePurchase, setShowMobilePurchase] = useState(false);
@@ -62,22 +68,23 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
         <span className="sr-only" aria-live="polite">Imagen {index + 1} de {images.length || 1}</span>
       </div>
       <div className={`product-story${detailsExpanded ? ' is-details-expanded' : ''}`}><h1>{product.name}</h1><div className="product-price-row"><p className="product-price">{formatPrice(product.price)}{product.price > 0 && <span> COP</span>}</p><p className="shop-eyebrow product-material-label" data-material={product.material}>{materialNames[product.material] || product.material}</p></div>
+        {/* What the piece is and how to buy it come first; warranty, shipping and details follow. */}
+        {meaningfulDescription && <div id={descriptionId} className="product-description-block"><p className="product-description">{description}</p></div>}
+        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito.</p><span>No necesitas crear una cuenta.</span></div>
         <div id={detailsId} className="product-information">
-        {meaningfulDescription && <div className="product-description-block"><p className="product-description">{description}</p></div>}
-        <dl className="product-disclosure"><div><dt>Material</dt><dd>{disclosure.composition || materialNames[product.material] || product.material}</dd></div>{hasMeasurements && <div><dt>Medidas y tallas</dt><dd>{disclosure.measurements || 'Solicita las medidas de esta pieza antes de confirmar tu compra.'}</dd></div>}</dl>
-        <p className="product-legal-note">El envío se informa por separado y se acuerda el total antes de confirmar la compra por WhatsApp.</p>
         <section className="product-warranty" aria-label="Garantía de la prenda">
           <h2><ShieldCheck size={16} aria-hidden="true" />Garantía</h2>
           <p>{product.material === 'oro-18k' ? 'Garantía de por vida en el material.' : 'Garantía de 1 año por cambio de tonalidad.'}</p>
         </section>
+        {(composition || hasMeasurements) && <dl className="product-disclosure">{composition && <div><dt>Composición</dt><dd>{composition}</dd></div>}{hasMeasurements && <div><dt>Medidas y tallas</dt><dd>{disclosure.measurements || 'Solicita las medidas de esta pieza antes de confirmar tu compra.'}</dd></div>}</dl>}
+        <p className="product-legal-note">El envío se informa por separado y se acuerda el total antes de confirmar la compra por WhatsApp.</p>
         </div>
         <div className="product-detail-links">
         <p className="product-legal-links product-warranty-link"><span>Conoce más en</span> <Link to="/garantias-y-cambios">Garantías y cambios</Link></p>
-        <button type="button" className="product-description-toggle" aria-expanded={detailsExpanded} aria-controls={`${detailsId} ${extraDetailsId}`} onClick={() => setDetailsExpanded(value => !value)}>{detailsExpanded ? 'Ver menos' : 'Ver más detalles'}</button>
+        <button type="button" className="product-description-toggle" aria-expanded={detailsExpanded} aria-controls={[meaningfulDescription && descriptionId, detailsId, extraDetailsId].filter(Boolean).join(' ')} onClick={() => setDetailsExpanded(value => !value)}>{detailsExpanded ? 'Ver menos' : 'Ver más detalles'}</button>
         </div>
-        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito.</p><span>No necesitas crear una cuenta.</span></div>
         <div id={extraDetailsId} className="product-extra-details">
-        <details className="product-details" open><summary>Detalles que la hacen especial</summary><ul>{(features.length ? features : [materialNames[product.material] || product.material]).map((feature, position) => <li key={`${feature}-${position}`}><Check size={16} /><span>{feature}</span></li>)}</ul></details>
+        {features.length > 0 && <details className="product-details" open><summary>Detalles que la hacen especial</summary><ul>{features.map((feature, position) => <li key={`${feature}-${position}`}><Check size={16} /><span>{feature}</span></li>)}</ul></details>}
         <details className="product-details"><summary>¿Cómo comprar tu joya?</summary><ol><li>Elige «Consultar por WhatsApp» para consultar esta pieza o agrega varias al carrito.</li><li>Confirmamos contigo disponibilidad, medidas y opciones de entrega.</li><li>Acordamos los detalles de pago y envío directamente contigo.</li></ol></details>
         <p className="product-reference">Referencia: {productReference(product.id)}</p>
         </div>
