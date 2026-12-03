@@ -258,23 +258,59 @@
 /* ---- Tipos de joya dentro de la barra fija (móvil) ---- */
 .catalog-toolbar-categories { display: none; }
 @media (max-width: 767px) {
-  .catalog-page .catalog-toolbar { flex-wrap: nowrap; gap: 8px; }
-  .catalog-page .catalog-toolbar > p { flex-shrink: 0; white-space: nowrap; }
+  /*
+   * Teléfonos (< 560 px): dos niveles compactos.
+   *   Filtros ·························· 88 piezas
+   *   [Todas 88] [Manillas 66] [Anillos 14] →  (fila a todo el ancho)
+   * Así los tipos tienen toda la pantalla y nada se aprieta en 320 px.
+   */
+  .catalog-page .catalog-toolbar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "filters count" "chips chips";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 0;
+    padding-block: 2px 4px;
+  }
+  .catalog-page .catalog-toolbar-actions { grid-area: filters; }
+  .catalog-page .catalog-toolbar > p {
+    grid-area: count;
+    justify-self: end;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--color-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .catalog-page .catalog-filter-button { min-height: 44px; padding-inline: 0 8px; }
   .catalog-toolbar-categories {
+    grid-area: chips;
     display: flex;
-    flex: 1;
     min-width: 0;
-    gap: 6px;
-    padding: 6px 12px;
+    gap: 8px;
+    /* La fila llega a los bordes de la pantalla; el primer tipo se alinea con el margen. */
+    margin-inline: calc(-1 * var(--catalog-gutter, 16px));
+    padding: 4px var(--catalog-gutter, 16px);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
-    scroll-padding-inline: 12px;
+    scroll-padding-inline: var(--catalog-gutter, 16px);
     scrollbar-width: none;
-    /* Bordes que se desvanecen: indican que hay más tipos al deslizar. */
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    /* Solo el borde derecho se desvanece: indica que hay más tipos al deslizar. */
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 28px);
+    mask-image: linear-gradient(to left, transparent, #000 28px);
     touch-action: pan-x;
+  }
+  /* Pantallas medianas (560–767 px): cabe todo en una sola línea. */
+  @media (min-width: 560px) {
+    .catalog-page .catalog-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "filters chips count"; padding-block: 4px; }
+    .catalog-toolbar-categories {
+      margin-inline: 0;
+      padding-inline: 8px;
+      scroll-padding-inline: 8px;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 20px), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 20px), transparent);
+    }
   }
   .catalog-toolbar-categories::-webkit-scrollbar { display: none; }
   .catalog-toolbar-categories button {
@@ -291,10 +327,13 @@
     font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
+    position: relative;
     scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms var(--ease-luxury);
   }
+  /* La pastilla mide 36 px, pero el área táctil llega a 44 px. */
+  .catalog-toolbar-categories button::before { content: ''; position: absolute; inset: -4px 0; }
   .catalog-toolbar-categories button[aria-pressed='true'] {
     border-color: var(--color-forest-900);
     background: var(--color-forest-900);
