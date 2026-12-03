@@ -71,10 +71,7 @@ const Footer = () => {
 
         <div className="footer-contact">
           <h2 className="footer-heading">Contacto e información legal</h2>
-          <p>Responsables:</p>
-          {business.responsiblePeople.map(person => <p key={person.identification}>{person.name} · {person.identification}</p>)}
-          {business.nit && <p>NIT: {business.nit}</p>}
-          {business.address && <p>Dirección de notificaciones: {business.address}</p>}
+          {business.city && <p>{business.city}</p>}
           {business.email && <a href={`mailto:${business.email}`}>{business.email}</a>}
           <a href={buildWhatsAppLink('Hola. Quisiera atención sobre una compra o solicitud.')} target="_blank" rel="noopener noreferrer">WhatsApp: {business.phone}</a>
           <Link to={PRIVACY_PATH}>Política de Tratamiento de Datos Personales</Link>

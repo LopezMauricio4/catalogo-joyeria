@@ -9,6 +9,7 @@ export default function TermsPage() {
     <p>Joyería Alpez · Versión del 30 de septiembre de 2026</p>
     <section><h2>Identificación y atención</h2>
       <ul>{business.responsiblePeople.map(person => <li key={person.identification}>{person.name} · {person.identification}</li>)}</ul>
+      {business.nit && <p>NIT: {business.nit}</p>}
       <p>Dirección de notificaciones: {business.address}.</p>
       <p>Contacto: <a href={`mailto:${business.email}`}>{business.email}</a> · <a href={buildWhatsAppLink()} target="_blank" rel="noopener noreferrer">WhatsApp {business.phone}</a>.</p>
     </section>
