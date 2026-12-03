@@ -46,7 +46,7 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 :is(.catalog-page, .product-page)[data-material='oro-18k'] :is(.jewel-skeleton-photo, .jewel-skeleton-line) { background: #e2d3bc; }
 
 /* ---------- Oro laminado (verde): texto claro sobre el bosque ---------- */
-:is(.catalog-page, .product-page)[data-material='laminado'] :is(h1, h2, h3):not(.shop-dialog *) { color: var(--catalog-ink); }
+:is(.catalog-page, .product-page)[data-material='laminado'] :is(h1, h2, h3):not(.shop-dialog *, .filter-sheet *) { color: var(--catalog-ink); }
 
 /* Selector de material */
 :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-materials.material-segmented {
@@ -202,3 +202,111 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 .product-page[data-material='laminado'] .product-quick-purchase span { color: var(--color-forest-100); }
 .product-page[data-material='laminado'] .product-quick-purchase strong { color: var(--color-ivory); }
 .product-page[data-material='laminado'] :is(.product-description, .product-warranty p, .product-purchase p, .product-disclosure dd) { color: var(--color-forest-50); }
+
+/* El panel de Filtros vive dentro de la página: conserva su texto oscuro sobre el vidrio claro. */
+.catalog-page[data-material] .filter-sheet { color: var(--color-ink); }
+
+/* ==========================================================================
+   Oro 18k: botones y filtros dorados.
+   Relleno oro (#d4af37) con texto verde casi negro → 7,9:1.
+   Bordes oro oscuro (#87661f) sobre beige → 4,2:1; texto de contorno #4a3712 → 8:1.
+   ========================================================================== */
+.catalog-page[data-material='oro-18k'],
+.product-page[data-material='oro-18k'] {
+  --gold-fill: var(--color-gold-400);
+  --gold-fill-hover: var(--color-gold-300);
+  --gold-edge: var(--color-gold-700);
+  --gold-text: var(--color-gold-900);
+  --gold-on: var(--color-forest-950);
+}
+
+/* Selector de material */
+.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented { border-color: var(--gold-edge); }
+.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented button[data-material] { color: var(--gold-text); }
+.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--gold-on); }
+.catalog-page[data-material='oro-18k'] .material-segmented-indicator,
+.catalog-page[data-material='oro-18k'] .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] {
+  background: var(--gold-fill);
+  box-shadow: inset 0 0 0 1px var(--gold-edge), 0 1px 2px rgb(74 55 18 / .2), 0 2px 8px rgb(74 55 18 / .12);
+}
+
+/* Botón Filtros, orden y etiquetas aplicadas */
+.catalog-page[data-material='oro-18k'] .catalog-filter-button,
+.catalog-page[data-material='oro-18k'] .catalog-sort select,
+.catalog-page[data-material='oro-18k'] .catalog-active-filters button:not(.catalog-reset) {
+  border-color: var(--gold-edge);
+  background: var(--color-ivory-soft);
+  color: var(--gold-text);
+}
+.catalog-page[data-material='oro-18k'] .catalog-sort svg,
+.catalog-page[data-material='oro-18k'] .catalog-active-filters .catalog-reset { color: var(--gold-text); }
+.catalog-page[data-material='oro-18k'] .catalog-filter-button > span { background: var(--gold-fill); color: var(--gold-on); }
+@media (max-width: 767px) {
+  .catalog-page[data-material='oro-18k'] .catalog-filter-button { border-color: transparent; background: transparent; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='oro-18k'] .catalog-filter-button:hover,
+  .catalog-page[data-material='oro-18k'] .catalog-sort select:hover { background: var(--color-gold-50); border-color: var(--color-gold-800); }
+}
+
+/* Tipos de joya: escritorio y móvil */
+.catalog-page[data-material='oro-18k'] .catalog-categories button { color: var(--gold-text); }
+.catalog-page[data-material='oro-18k'] .catalog-categories button[aria-pressed='true'],
+.catalog-page[data-material='oro-18k'] .catalog-toolbar-categories button[aria-pressed='true'] {
+  border-color: var(--gold-edge);
+  background: var(--gold-fill);
+  color: var(--gold-on);
+}
+.catalog-page[data-material='oro-18k'] .catalog-category-count { color: var(--color-gold-800); }
+.catalog-page[data-material='oro-18k'] button[aria-pressed='true'] .catalog-category-count { color: var(--color-gold-900); }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='oro-18k'] .catalog-categories button[aria-pressed='false']:hover { background: var(--color-gold-50); border-color: var(--gold-edge); }
+}
+@media (max-width: 767px) {
+  .catalog-page[data-material='oro-18k'] .catalog-toolbar-categories button {
+    border-color: var(--gold-edge);
+    background: var(--color-ivory-soft);
+    color: var(--gold-text);
+  }
+  .catalog-page[data-material='oro-18k'] .catalog-toolbar-categories button .catalog-category-count { color: var(--color-gold-800); }
+  .catalog-page[data-material='oro-18k'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-gold-900); }
+}
+
+/* Panel de Filtros */
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-options button:not(:disabled) { border-color: var(--gold-edge); }
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-options button[aria-pressed='true'] {
+  border-color: var(--gold-edge);
+  background: var(--gold-fill);
+  color: var(--gold-on);
+}
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-options button[aria-pressed='true'] .filter-option-count { background: rgb(255 253 251 / .45); color: var(--gold-on); }
+.catalog-page[data-material='oro-18k'] .filter-option-count { background: var(--color-gold-50); color: var(--color-gold-800); }
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-prices input { border-color: var(--gold-edge); }
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-apply:not(:disabled) { background: var(--gold-fill); color: var(--gold-on); box-shadow: inset 0 0 0 1px var(--gold-edge); }
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-apply:disabled { background: var(--color-gold-100); color: var(--color-gold-800); }
+.catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-reset:not(:disabled) { color: var(--gold-text); }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-options button:not([aria-pressed='true']):not(:disabled):hover { background: var(--color-gold-50); border-color: var(--color-gold-800); }
+  .catalog-page[data-material='oro-18k'] .filter-sheet .filter-sheet-apply:not(:disabled):hover { background: var(--gold-fill-hover); }
+}
+
+/* Botones de la página (sin resultados, ficha de la pieza, barra de compra) */
+:is(.catalog-page, .product-page)[data-material='oro-18k'] .shop-button:not(.shop-dialog *, .shop-button-light) {
+  border-color: var(--gold-edge);
+  background: var(--gold-fill);
+  color: var(--gold-on);
+}
+:is(.catalog-page, .product-page)[data-material='oro-18k'] .shop-button.shop-button-secondary:not(.shop-dialog *) {
+  border-color: var(--gold-edge);
+  background: var(--color-ivory-soft);
+  color: var(--gold-text);
+}
+.product-page[data-material='oro-18k'] .shop-button.shop-button-secondary:disabled { border-color: var(--color-gold-300); color: var(--color-gold-800); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.catalog-page, .product-page)[data-material='oro-18k'] .shop-button:not(.shop-dialog *, .shop-button-light):hover { background: var(--gold-fill-hover); }
+  :is(.catalog-page, .product-page)[data-material='oro-18k'] .shop-button.shop-button-secondary:not(.shop-dialog *):hover { background: var(--color-gold-50); }
+}
+:is(.catalog-page, .product-page)[data-material='oro-18k'] :is(.shop-text-link, .catalog-other-material button, .product-description-toggle) { color: var(--gold-text); }
+.product-page[data-material='oro-18k'] .product-zoom-hint { background: var(--gold-fill); color: var(--gold-on); box-shadow: inset 0 0 0 1px var(--gold-edge); }
+.product-page[data-material='oro-18k'] .product-gallery-thumbnails button[aria-pressed='true'] { border-color: var(--gold-edge); }
+.product-page[data-material='oro-18k'] .product-warranty-link a { border-color: var(--gold-edge); background: var(--color-ivory-soft); color: var(--gold-text); }
