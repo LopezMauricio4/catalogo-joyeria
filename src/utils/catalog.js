@@ -1,4 +1,10 @@
 export const materialNames = { 'oro-18k': 'Oro 18k', laminado: 'Oro laminado 18k' };
+export const sortOptions = [
+  { value: 'featured', label: 'Destacadas' },
+  { value: 'newest', label: 'Más recientes' },
+  { value: 'price-asc', label: 'Menor precio' },
+  { value: 'price-desc', label: 'Mayor precio' },
+];
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const formatPrice = (price) => Number.isFinite(Number(price)) && Number(price) > 0 ? money.format(Number(price)) : 'Consultar precio';
 export const normalizeText = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

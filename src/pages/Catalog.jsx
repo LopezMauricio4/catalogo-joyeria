@@ -10,7 +10,7 @@ import '../styles/catalog-filters.css';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { categories } from '../data/mockProducts';
-import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets } from '../utils/catalog';
+import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets, sortOptions } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
 
 export default function Catalog({ products, isLoading = false, error = '', isSearching = false }) {
@@ -28,6 +28,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   const hasFilters = Boolean(filters.category || filters.search || advancedCount);
   const rangeError = validatePriceRange(filters.min, filters.max);
   const presets = useMemo(() => pricePresets(products), [products]);
+  const categoryCount = key => filterProducts(products, { ...filters, category: key }).length;
   const pricePreset = presets.find(preset => preset.min === filters.min && preset.max === filters.max);
   const update = (changes, replace = false) => setParams(current => {
     const next = new URLSearchParams(current);
@@ -56,14 +57,14 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
           const target = buttons[buttons.indexOf(document.activeElement) + direction];
           if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
         }}>
-          <button type="button" aria-pressed={!filters.category} onClick={() => update({ categoria: '' })}>Todas las piezas</button>
-          {orderedCategories.map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}</button>)}
+          <button type="button" aria-pressed={!filters.category} onClick={() => update({ categoria: '' })}>Todas las piezas<span className="catalog-category-count">{categoryCount('')}</span></button>
+          {orderedCategories.map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
         </div>
         <button type="button" className="catalog-category-scroll" aria-label="Desplazar categorías a la derecha" onClick={() => categoryScroll.current?.scrollBy({ left: 220, behavior: 'smooth' })}><ChevronRight size={16} /></button>
       </nav>
 
       <section className="catalog-controls" aria-label="Buscar y filtrar joyas">
-        <div className="catalog-toolbar"><p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}><option value="featured">Destacadas</option><option value="newest">Más recientes</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option></select><ChevronDown size={14} aria-hidden="true" /></label></div></div>
+        <div className="catalog-toolbar"><p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label></div></div>
         {hasFilters && <div className="catalog-active-filters" aria-label="Filtros aplicados">
           {filters.search && <button onClick={() => update({ q: '' })}>“{filters.search}” <X size={13} /><span className="sr-only">Quitar búsqueda</span></button>}
           {filters.category && <button onClick={() => update({ categoria: '' })}>{categories.find(item => item.key === filters.category)?.label || filters.category}<X size={13} /><span className="sr-only">Quitar categoría</span></button>}

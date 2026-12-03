@@ -160,3 +160,50 @@
   .catalog-page .catalog-materials.material-segmented button[data-material] { transition: none; }
   .catalog-page .catalog-materials.material-segmented button[data-material]:is(:active, [data-pressed='true']) { transform: none; }
 }
+
+/* ---- Cantidad de piezas por categoría (escritorio) ---- */
+.catalog-category-count {
+  margin-left: 6px;
+  color: var(--color-ink-faint);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-category-navigation .catalog-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-700); }
+
+/* ---- Barra "N piezas · Filtros" fija al bajar (móvil) ---- */
+@media (max-width: 767px) {
+  .catalog-page .catalog-controls {
+    position: sticky;
+    z-index: 40;
+    top: var(--site-header-height, 72px);
+    background: var(--color-ivory);
+    /* Fondo y línea a todo el ancho de la pantalla sin ensanchar la página. */
+    box-shadow: 0 0 0 100vmax var(--color-ivory), 0 1px 0 100vmax var(--color-line-strong);
+    clip-path: inset(0 -100vmax -1px);
+    transition: top 300ms cubic-bezier(.4, 0, .2, 1);
+  }
+  /* La cabecera se esconde al bajar: la barra sube con ella para no dejar un hueco. */
+  body:has(.site-header[data-hidden='true']) .catalog-page .catalog-controls { top: 0; }
+  .catalog-page .catalog-controls .catalog-toolbar { padding-block: 4px; }
+}
+
+/* ---- Número del botón "Ver N piezas": entra suave al cambiar ---- */
+.filter-count-tick {
+  display: inline-block;
+  min-width: 1ch;
+  animation: filter-count-tick 180ms var(--ease-luxury);
+}
+@keyframes filter-count-tick {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Restablecer / Deshacer ---- */
+.filter-sheet .filter-sheet-reset { gap: 6px; }
+.filter-sheet .filter-sheet-reset:disabled { color: var(--color-ink-faint); text-decoration: none; opacity: 1; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-count-tick { animation: none; }
+  .catalog-page .catalog-controls { transition: none; }
+}

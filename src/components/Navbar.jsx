@@ -66,6 +66,16 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
     return () => window.removeEventListener('scroll', handleScroll);
   }, [panel, isSearchOpen]);
 
+  // Sticky bars below the header (the catalogue filter bar) read its height from this variable.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty('--site-header-height', `${header.offsetHeight}px`));
+    observer.observe(header);
+    return () => { observer.disconnect(); root.style.removeProperty('--site-header-height'); };
+  }, []);
+
   useEffect(() => {
     if (!isSearchOpen || !isSearchEmpty) return;
     const closeEmptySearch = event => {
@@ -85,6 +95,7 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
 
   return <>
     <header ref={headerRef} onFocusCapture={() => setIsHiddenOnScroll(false)} {...pressFeedback}
+      data-hidden={isHiddenOnScroll && !isSearchOpen && !panel}
       className={`site-header sticky top-0 z-50 bg-ivory-soft transition-transform duration-300 ${isHiddenOnScroll && !isSearchOpen && !panel ? '-translate-y-full' : 'translate-y-0'}`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className={`navigation-bar flex items-center justify-between transition-[height] duration-300 ${isScrolled ? 'h-16' : 'h-20'}`}>
