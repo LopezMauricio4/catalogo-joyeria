@@ -370,3 +370,16 @@
   .admin-filter-select select { padding:0 24px 0 12px; }
   .admin-filter-select svg { right:8px; }
 }
+/* Four filters: magnifier, material, type, visibility. */
+.admin-filter-row { grid-template-columns:48px repeat(3,minmax(0,1fr)); margin-bottom:16px; }
+.admin-filter-row.is-searching { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (min-width: 768px) {
+  .admin-filter-row { grid-template-columns:48px repeat(3,170px); }
+  .admin-filter-row.is-searching { grid-template-columns:minmax(0,420px) repeat(3,170px); }
+}
+@media (max-width: 480px) {
+  .admin-filter-row:not(.is-searching) { gap:6px; }
+  .admin-filter-select select { padding:0 22px 0 10px; }
+  .admin-filter-select svg { right:7px; }
+}
+@media (max-width: 767px) { .admin-filter-row:not(.is-searching) { grid-template-columns:48px minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.05fr); } }

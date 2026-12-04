@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, Search, X } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { categories, materialLabels } from '../data/mockProducts';
 import { fetchAdminProducts } from '../services/productApi';
@@ -80,7 +80,6 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
     normalizeText(`${product.name} ${product.description}`).includes(normalizeText(search));
   const counts = {
     category: key => products.filter(product => matches(product, 'category') && (!key || product.category === key)).length,
-    visibility: key => products.filter(product => matches(product, 'visibility') && (key === 'all' || product.visible === (key === 'visible'))).length,
   };
   const reload = () => { setLoading(true); setLoadError(''); setRevision(n => n + 1); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -100,14 +99,9 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
         </div> : <button ref={searchButton} type="button" className="admin-filter-icon" aria-label="Buscar productos" onClick={() => setSearchOpen(true)}><Search size={18} aria-hidden="true" /></button>}
         <label className="admin-filter-select"><span className="sr-only">Material</span><select value={material} onChange={event => setMaterial(event.target.value)}>{[['', 'Material'], ['oro-18k', 'Oro 18k'], ['laminado', 'Laminado']].map(([key, label]) => <option key={key || 'all'} value={key}>{label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
         <label className="admin-filter-select"><span className="sr-only">Tipo de joya</span><select value={category} onChange={event => setCategory(event.target.value)}>{[{ key: '', label: 'Tipo' }, ...categories].map(item => <option key={item.key || 'all'} value={item.key}>{item.key ? `${item.label} (${counts.category(item.key)})` : item.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
+        <label className="admin-filter-select"><span className="sr-only">Visibilidad</span><select value={filter} onChange={event => setFilter(event.target.value)}>{[['all', 'Estado'], ['visible', 'Visibles'], ['hidden', 'Ocultos']].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
       </div>
-      <div className="admin-list-status">
-        <p role="status">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>
-        {!loading && !loadError && <div className="admin-segmented admin-visibility-segmented" role="group" aria-label="Visibilidad">
-          {[['all', 'Todos'], ['visible', 'Visibles'], ['hidden', 'Ocultos']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}<span className="admin-chip-count" aria-hidden="true">{counts.visibility(key)}</span></button>)}
-        </div>}
-        <button type="button" className="admin-icon-button" aria-label="Actualizar lista de productos" title="Actualizar lista" disabled={loading || busy} onClick={reload}><RefreshCw size={18} aria-hidden="true" /></button>
-      </div>
+      <p role="status" className="sr-only">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar la lista de productos. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={reload}>Reintentar</button></div>
         : loading ? <div className="admin-catalog-grid" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <div key={index} className="admin-catalog-card is-placeholder"><span className="admin-catalog-photo" /></div>)}</div>
         : filtered.length ? <ul className="admin-catalog-grid">{filtered.map(product => <li key={product.id} className={`admin-catalog-card${product.visible ? '' : ' is-hidden'}`} data-material={product.material}>
