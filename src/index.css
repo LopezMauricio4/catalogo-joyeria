@@ -1467,15 +1467,15 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
 .home-material-photo-card[data-material='laminado'] { background:var(--color-forest-800); }
 .home-material-photo-card[data-material='laminado'] h3 a { color:var(--color-ivory); }
 .home-material-photo-card[data-material='laminado'] .home-material-card-copy > p { color:var(--color-forest-100); }
-.home-material-photo-card[data-material='laminado'] .home-material-types a { border-color:rgb(176 205 192 / .45); background:rgb(247 243 238 / .06); color:var(--color-ivory); }
-.home-material-photo-card[data-material='laminado'] .home-material-types a span { color:var(--color-gold-200); }
-.home-material-photo-card[data-material='laminado'] .home-material-card-action { color:var(--color-ivory); text-decoration-color:var(--color-gold-300); }
-.home-material-photo-card[data-material='laminado'] :is(a):focus-visible { outline-color:var(--color-gold-200); }
+.home-material-photo-card[data-material='laminado'] .home-material-types a { border-color:rgb(247 243 238 / .5); background:rgb(247 243 238 / .06); color:var(--color-ivory); }
+.home-material-photo-card[data-material='laminado'] .home-material-types a span { color:var(--color-ivory); }
+.home-material-photo-card[data-material='laminado'] .home-material-card-action { color:var(--color-ivory); text-decoration-color:var(--color-ivory); }
+.home-material-photo-card[data-material='laminado'] :is(a):focus-visible { outline-color:var(--color-ivory); }
 .home-material-photo-card[data-material='oro-18k'] .home-material-types a:active { background:var(--color-gold-50); }
 .home-material-photo-card[data-material='laminado'] .home-material-types a:active { background:rgb(247 243 238 / .14); }
 @media (hover:hover) and (pointer:fine) {
   .home-material-photo-card[data-material='oro-18k'] .home-material-types a:hover { border-color:var(--color-gold-700); background:var(--color-gold-50); }
-  .home-material-photo-card[data-material='laminado'] .home-material-types a:hover { border-color:var(--color-forest-200); background:rgb(247 243 238 / .12); }
+  .home-material-photo-card[data-material='laminado'] .home-material-types a:hover { border-color:var(--color-ivory); background:rgb(247 243 238 / .12); }
 }
 /* Móvil: el título y la introducción centrados, como la portada. */
 @media (max-width:767px) {
