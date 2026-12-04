@@ -8,16 +8,17 @@ import InventoryMovementForm from '../components/InventoryMovementForm';
 import AdminFormSections from '../components/AdminFormSections';
 import AdminFilters from '../components/AdminFilters';
 import AdminNavigation from '../components/AdminNavigation';
+import InventoryHistory from '../components/InventoryHistory';
 import { inventoryName } from '../utils/inventoryName';
 import { normalizeText } from '../utils/catalog';
-import { plural } from '../utils/adminFormat';
+import { formatCop, plural } from '../utils/adminFormat';
 
 const needsReview = item => item.active !== false && Number(item.stock) <= Number(item.minStock);
 
 const categories = ['balines', 'herrajes', 'pasantes', 'cadenas', 'pulseras', 'dijes', 'candongas', 'topos', 'otros'];
 const materials = ['oro', 'oro laminado'];
 const materialLabels = { oro: 'Oro', 'oro laminado': 'Oro laminado' };
-const emptyForm = { name: '', category: 'balines', material: 'oro laminado', size: '', lengthCm: '', thicknessMm: '', weightGrams: '', unit: 'unidad', stock: '0', unitCost: '0', salePrice: '0' };
+const emptyForm = { name: '', category: 'balines', material: 'oro laminado', size: '', lengthCm: '', thicknessMm: '', weightGrams: '', unit: 'unidad', stock: '0', minStock: '0', active: true, unitCost: '0', salePrice: '0' };
 
 function ItemForm({ item, onSaved, onCancel, onMovement }) {
   const { showToast } = useToast();
@@ -28,9 +29,9 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
   const isTopo = form.category === 'topos' && form.material === 'oro laminado';
   const isLong = ['cadenas', 'pulseras'].includes(form.category);
   const update = event => {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
     setForm(current => {
-      const next = { ...current, [name]: value };
+      const next = { ...current, [name]: type === 'checkbox' ? checked : value };
       if (name === 'category' || name === 'material') {
         if (next.category !== current.category) { next.size = ''; next.lengthCm = ''; next.thicknessMm = ''; }
         if (next.material !== current.material) { next.size = ''; next.weightGrams = ''; }
@@ -42,7 +43,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     event.preventDefault(); setBusy(true);
     try {
       const data = new FormData();
-      ['name', 'category', 'material', 'size', 'lengthCm', 'thicknessMm', 'weightGrams', 'unit', ...(!item ? ['stock'] : []), 'unitCost', 'salePrice'].forEach(key => data.append(key, form[key] ?? ''));
+      ['name', 'category', 'material', 'size', 'lengthCm', 'thicknessMm', 'weightGrams', 'unit', ...(!item ? ['stock'] : []), 'minStock', 'active', 'unitCost', 'salePrice'].forEach(key => data.append(key, form[key] ?? ''));
       if (file) data.append('imagenes', file);
       const saved = item ? await updateInventoryItem(item.id, data) : await createInventoryItem(data);
       showToast(item ? 'Artículo actualizado' : 'Artículo creado', 'success'); onSaved(saved);
@@ -50,7 +51,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
   };
   return <form className="inventory-form admin-form-compact" onSubmit={submit}>
     <div className="inventory-form-header"><div><h2>{item ? item.name : 'Agregar insumo'}</h2></div></div>
-    <AdminFormSections labels={["Datos y variantes", "Existencias y precios", "Multimedia"]}>
+    <AdminFormSections labels={item ? ["Datos y variantes", "Existencias y precios", "Multimedia", "Historial"] : ["Datos y variantes", "Existencias y precios", "Multimedia"]}>
     <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
       <label className="inventory-field"><span>Nombre <b>*</b></span><input required name="name" value={form.name} onChange={update} placeholder="Balín" /></label>
       <label className="inventory-field"><span>Categoría</span><select name="category" value={form.category} onChange={update}>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
@@ -63,10 +64,14 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     </div></div>
     <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
       <label className="inventory-field"><span>{item ? 'Stock actual' : 'Stock inicial'}</span><input disabled={Boolean(item)} type="number" min="0" step="0.001" name="stock" value={item ? item.stock : form.stock} onChange={update} /></label>
+      <label className="inventory-field"><span>Stock mínimo <small>{form.unit}</small></span><input type="number" min="0" step="0.001" inputMode="decimal" name="minStock" value={form.minStock} onChange={update} aria-describedby="inventory-min-help" /><em id="inventory-min-help" className="inventory-field-help">Al llegar a esta cantidad se marca «Stock bajo». Con 0 solo avisa cuando se agota.</em></label>
       <label className="inventory-field"><span>Costo unitario <small>COP</small></span><input type="number" min="0" step="0.01" name="unitCost" value={form.unitCost} onChange={update} /></label>
       <label className="inventory-field"><span>Precio de venta <small>COP</small></span><input type="number" min="0" step="0.01" name="salePrice" value={form.salePrice} onChange={update} /></label>
-    </div></div>
+    </div>
+    <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} aria-describedby="inventory-active-help" /><span><strong>Artículo activo</strong><em id="inventory-active-help">{form.active !== false ? 'Aparece al registrar ventas y en las alertas de stock.' : 'Inactivo: no aparece al registrar ventas ni en las alertas. Sus datos e historial se conservan.'}</em></span></label>
+    </div>
     <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía</span><input className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>{item?.image && !file && <ProductImage src={item.image} alt={item.name} className="inventory-current-image" />}</div>
+    {item && <div className="inventory-form-section"><InventoryHistory item={item} /></div>}
     </AdminFormSections>
     <div className="inventory-form-actions">{item && <><button type="button" className="shop-button" disabled={busy} onClick={() => onMovement(item, 'PURCHASE')}>Agregar existencias</button><button type="button" className="shop-button" disabled={busy} onClick={() => onMovement(item, 'CONSUMPTION')}>Retirar existencias</button></>}<button className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button" disabled={busy} onClick={onCancel}>Cancelar</button></div>
   </form>;
@@ -88,6 +93,12 @@ export default function InventoryPage() {
   useEffect(() => { controllerRef.current?.abort(); const controller = new AbortController(); controllerRef.current = controller; fetchInventory(controller.signal).then(data => { if (!controller.signal.aborted) { setItems(data); setLoadError(''); } }).catch(error => { if (error.name !== 'AbortError' && !controller.signal.aborted) setLoadError(error.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [revision]);
   const filtered = useMemo(() => items.filter(item => (!reviewOnly || needsReview(item)) && (!category || item.category === category) && (!material || item.material === material) && normalizeText(inventoryName(item)).includes(normalizeText(search))), [items, search, category, material, reviewOnly]);
   const reviewCount = items.filter(needsReview).length;
+  // Value of what is in stock, from the active items the filters leave on screen.
+  const value = filtered.filter(item => item.active !== false).reduce((sum, item) => ({
+    cost: sum.cost + Math.round(Number(item.stock) * Number(item.unitCost) * 100),
+    sale: sum.sale + Math.round(Number(item.stock) * Number(item.salePrice) * 100),
+  }), { cost: 0, sale: 0 });
+  const filteredView = filtered.length !== items.length;
   const saved = item => { setItems(current => current.some(value => value.id === item.id) ? current.map(value => value.id === item.id ? item : value) : [item, ...current]); setEditing(undefined); };
   const openMovement = (item, type) => setMovement({ item, type, quantity: '', note: '' });
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
@@ -96,6 +107,11 @@ export default function InventoryPage() {
     <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>{editing === undefined && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div>}</div>
     {editing !== undefined ? <ItemForm item={editing} onMovement={openMovement} onSaved={saved} onCancel={() => setEditing(undefined)} /> : <>
       <AdminFilters className="inventory-filters"><label>Buscar<input type="search" className="admin-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nombre…" /></label><label>Categoría<select value={category} onChange={event => setCategory(event.target.value)}><option value="">Todas</option>{categories.map(value => <option key={value}>{value}</option>)}</select></label><label>Material<select value={material} onChange={event => setMaterial(event.target.value)}><option value="">Todos</option>{materials.map(value => <option key={value} value={value}>{materialLabels[value]}</option>)}</select></label></AdminFilters>
+      {!loading && !loadError && items.length > 0 && <dl className="sales-month inventory-summary" aria-label="Valor del inventario">
+        <div><dt>Valor a costo{filteredView && <small> · según filtros</small>}</dt><dd>{formatCop(value.cost / 100)}</dd></div>
+        <div><dt>Valor a precio de venta{filteredView && <small> · según filtros</small>}</dt><dd>{formatCop(value.sale / 100)}</dd></div>
+        <div className={reviewCount ? 'inventory-summary-alert' : ''}><dt>Por reponer</dt><dd>{reviewCount}</dd></div>
+      </dl>}
       <div className="admin-list-status">
         <p role="status">{loading ? 'Cargando inventario…' : loadError ? 'Inventario no disponible' : `${plural(filtered.length, 'artículo', 'artículos')}${filtered.length !== items.length ? ` de ${items.length}` : ''}`}</p>
         {!loading && !loadError && (reviewCount > 0 || reviewOnly) && <button type="button" className={`admin-review-toggle${reviewOnly ? ' is-active' : ''}`} aria-pressed={reviewOnly} onClick={() => setReviewOnly(value => !value)}>{reviewOnly ? 'Ver todos' : `${plural(reviewCount, 'con stock bajo o agotado', 'con stock bajo o agotados')}`}</button>}

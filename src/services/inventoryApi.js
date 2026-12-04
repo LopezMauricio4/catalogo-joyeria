@@ -48,3 +48,19 @@ export const addInventoryMovement = async (id, movement) => {
   const data = await responseData(response);
   return normalizeItem(data.item);
 };
+
+const normalizeMovement = movement => ({
+  ...movement,
+  quantity: Number(movement.quantity ?? 0),
+  previousStock: Number(movement.previousStock ?? 0),
+  resultingStock: Number(movement.resultingStock ?? 0),
+  unitCost: movement.unitCost == null ? null : Number(movement.unitCost),
+});
+
+// Every stock entry and exit of one item, newest first.
+export const fetchInventoryMovements = async (id, signal) => {
+  const response = await fetch(`${API_BASE_URL}/inventory/${encodeURIComponent(id)}/movements`, { headers: await authHeaders(), signal, cache: 'no-store' });
+  const data = await responseData(response);
+  if (!Array.isArray(data)) throw new Error('La respuesta del historial no es válida.');
+  return data.map(normalizeMovement);
+};
