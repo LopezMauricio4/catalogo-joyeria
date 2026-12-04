@@ -5,6 +5,7 @@ import { ChevronDown, Pencil } from 'lucide-react';
 import { formatCop } from '../utils/adminFormat';
 
 const quantity = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
+const unitNames = { unidad: 'und.', par: 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' };
 const statuses = { inactive: 'Inactivo', empty: 'Sin existencias', low: 'Stock bajo', available: 'Disponible' };
 
 export default function InventoryCard({ item, onEdit }) {
@@ -18,9 +19,9 @@ export default function InventoryCard({ item, onEdit }) {
       <div className="inventory-row-photo"><ProductImage src={item.image} alt={item.name} /></div>
       <div className="inventory-row-identity"><h2>{name}</h2><p>{item.material || 'Sin material'}{Number(item.weightGrams) > 0 && ` · ${quantity.format(Number(item.weightGrams))} g`}</p><span className={`inventory-row-status is-${status}`}>{statuses[status]}</span></div>
       <dl className="inventory-row-figures">
-        <div><dt>Disponible · {item.unit}</dt><dd>{quantity.format(Number(item.stock))}</dd></div>
-        <div><dt>Costo · COP</dt><dd>{formatCop(item.unitCost)}</dd></div>
-        <div><dt>Venta · COP</dt><dd>{formatCop(item.salePrice)}</dd></div>
+        <div><dt>Stock</dt><dd>{quantity.format(Number(item.stock))} <small>{unitNames[item.unit] || item.unit}</small></dd></div>
+        <div><dt>Costo</dt><dd>{formatCop(item.unitCost)}</dd></div>
+        <div><dt>Venta</dt><dd>{formatCop(item.salePrice)}</dd></div>
       </dl>
       <div className="inventory-row-actions"><button type="button" onClick={() => onEdit(item)} aria-label={`Editar cantidades y precios de ${name}`}><Pencil size={18} aria-hidden="true" /></button><button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? 'Ocultar' : 'Ver'} detalles de ${name}`} onClick={() => setExpanded(value => !value)}><ChevronDown size={18} aria-hidden="true" /></button></div>
     </div>
