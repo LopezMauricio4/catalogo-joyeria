@@ -41,11 +41,8 @@
 .inventory-row-details dd { margin:4px 0 0; font-size:13px; overflow-wrap:anywhere; }
 .inventory-row-details > p { margin-top:16px; font-size:14px; line-height:1.6; }
 .admin-data-number { font-family:var(--admin-mono); font-variant-numeric:tabular-nums; }
-.inventory-row-details[hidden], .admin-form-panel[hidden] { display:none; }
+.inventory-row-details[hidden] { display:none; }
 .admin-form-sections { min-width:0; width:100%; max-width:100%; grid-column:1 / -1; }
-.admin-form-tabs { display:flex; gap:8px; overflow-x:auto; margin-bottom:24px; padding:4px; scroll-padding:4px; }
-.admin-form-tabs button { flex:1 0 auto; min-width:48px; min-height:48px; padding:10px 16px; border:0; border-radius:8px; background:var(--color-forest-50); color:var(--color-ink-soft); font-size:14px; white-space:nowrap; }
-.admin-form-tabs button[aria-selected='true'] { background:var(--color-forest-900); color:var(--color-ivory-soft); }
 .admin-form-panel { min-width:0; }
 .admin-form-panel > div { display:grid; gap:16px; }
 .product-editor-compact .product-editor-fields { display:block; min-width:0; width:100%; }
@@ -107,8 +104,6 @@
   .inventory-row-details dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .product-editor-compact .product-editor-card, .inventory-form.admin-form-compact { padding:16px; }
   .admin-form-compact .inventory-fields-three { grid-template-columns:1fr; }
-  .admin-form-tabs { margin-bottom:20px; }
-  .admin-form-tabs button { flex:0 0 auto; }
   .admin-page .admin-options { gap:8px; }
   .admin-page .admin-options > :is(button,div) { flex:1 1 100%; }
 }
@@ -219,3 +214,22 @@
   .inventory-history-row { flex-direction:column; gap:8px; }
   .inventory-history-figures { text-align:left; }
 }
+
+/* Formularios en una sola página: cada grupo de campos con su título, separados por una línea. */
+.admin-form-sections { display:grid; }
+.admin-form-panel + .admin-form-panel { margin-top:24px; padding-top:24px; border-top:1px solid var(--admin-border); }
+.admin-form-section-title { margin:0 0 16px; font-size:16px; font-weight:600; line-height:1.3; color:var(--color-forest-900); }
+.admin-form-panel .inventory-form-section { padding:0; border:0; }
+.inventory-stock-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px; margin-bottom:20px; padding:12px 16px; border:1px solid var(--admin-border); border-radius:8px; background:var(--color-forest-50); }
+.inventory-stock-line p { display:grid; gap:2px; margin:0; }
+.inventory-stock-line span { font-size:13px; color:var(--color-ink-muted); }
+.inventory-stock-line strong { font-size:20px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--color-forest-900); }
+.inventory-stock-line > div { display:flex; flex-wrap:wrap; gap:8px; }
+.inventory-stock-line button { min-height:48px; }
+.inventory-history-card { margin-top:16px; }
+@media (max-width:600px) {
+  .inventory-stock-line > div { width:100%; }
+  .inventory-stock-line button { flex:1; justify-content:center; }
+}
+.admin-form-panel .inventory-field { align-content:start; }
+.admin-form-panel .product-editor-section { display:grid; gap:16px; }

@@ -123,7 +123,7 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
         <section className="product-editor-card">
           {editingId && <p className="product-editor-note">{product.visible ? "Visible en el catálogo." : "Oculto: guardar cambios no lo publicará."}</p>}
           <form onSubmit={handleSubmit}><fieldset disabled={isSaving} className="product-editor-fields">
-<AdminFormSections labels={["Datos básicos", "Variantes y precio", "Multimedia"]}><div>
+<AdminFormSections labels={["Datos básicos", "Categoría y precio", "Fotos"]}><div>
             <div className="product-editor-section">
             <div className="grid gap-5 md:grid-cols-2">
               <label className="product-editor-field">
@@ -205,22 +205,6 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
             {needsMeasurements && <div className="grid gap-5 md:grid-cols-2">
               <label className="product-editor-field">Medidas y tallas<input required name="measurements" value={form.measurements} onChange={handleChange} placeholder="Ej. longitud 18 cm, grosor 3 mm" /></label>
             </div>}
-            <div className="grid gap-5 md:grid-cols-2">
-
-              <label className="product-editor-featured mt-2 flex items-center gap-3 self-end rounded-2xl border border-line bg-ivory-soft px-4 py-3.5 text-sm text-ink-soft">
-                <input
-                  name="featured"
-                  type="checkbox"
-                  checked={form.featured}
-                  onChange={handleChange}
-                  className="h-4 w-4 rounded border-line-strong text-gold-500 focus:ring-gold-400"
-                />
-                <span className="flex items-center gap-1.5">
-                  <Star className="h-3.5 w-3.5 text-gold-500" />
-                  Marcar como destacado
-                </span>
-              </label>
-            </div>
             </div>
 
             <section className="product-editor-section">
@@ -237,6 +221,10 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
                   placeholder="4200"
                 />
               </label></div>
+              <label className="inventory-active-toggle">
+                <input name="featured" type="checkbox" checked={form.featured} onChange={handleChange} aria-describedby="product-featured-help" />
+                <span><strong><Star className="inline h-4 w-4 text-gold-500" aria-hidden="true" /> Destacado</strong><em id="product-featured-help">Sale primero en «Nuestras favoritas» del inicio.</em></span>
+              </label>
 </section>
 </div><div>
             <div className="product-editor-section">

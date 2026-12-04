@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, RefreshCw } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
 import ProductImage from '../components/ProductImage';
@@ -13,6 +13,8 @@ import { inventoryName } from '../utils/inventoryName';
 import { normalizeText } from '../utils/catalog';
 import { formatCop, plural } from '../utils/adminFormat';
 
+const unitNames = { unidad: 'unidades', par: 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' };
+const stockFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
 const needsReview = item => item.active !== false && Number(item.stock) <= Number(item.minStock);
 
 const categories = ['balines', 'herrajes', 'pasantes', 'cadenas', 'pulseras', 'dijes', 'candongas', 'topos', 'otros'];
@@ -49,9 +51,9 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
       showToast(item ? 'Artículo actualizado' : 'Artículo creado', 'success'); onSaved(saved);
     } catch (error) { showToast(error.message, 'error'); } finally { setBusy(false); }
   };
-  return <form className="inventory-form admin-form-compact" onSubmit={submit}>
+  return <><form className="inventory-form admin-form-compact" onSubmit={submit}>
     <div className="inventory-form-header"><div><h2>{item ? item.name : 'Agregar insumo'}</h2></div></div>
-    <AdminFormSections labels={item ? ["Datos y variantes", "Existencias y precios", "Multimedia", "Historial"] : ["Datos y variantes", "Existencias y precios", "Multimedia"]}>
+    <AdminFormSections labels={["Datos y variantes", "Existencias y precios", "Foto"]}>
     <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
       <label className="inventory-field"><span>Nombre <b>*</b></span><input required name="name" value={form.name} onChange={update} placeholder="Balín" /></label>
       <label className="inventory-field"><span>Categoría</span><select name="category" value={form.category} onChange={update}>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
@@ -62,8 +64,13 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
       {isLong && <><label className="inventory-field"><span>Longitud (cm)</span><input type="number" min="0.001" step="0.001" name="lengthCm" value={form.lengthCm ?? ''} onChange={update} /></label><label className="inventory-field"><span>Grosor (mm)</span><input type="number" min="0.001" step="0.001" name="thicknessMm" value={form.thicknessMm ?? ''} onChange={update} /></label></>}
       {form.material === 'oro' && <label className="inventory-field"><span>Peso (g, opcional)</span><input type="number" min="0.001" step="0.001" name="weightGrams" value={form.weightGrams ?? ''} onChange={update} /></label>}
     </div></div>
-    <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
-      <label className="inventory-field"><span>{item ? 'Stock actual' : 'Stock inicial'}</span><input disabled={Boolean(item)} type="number" min="0" step="0.001" name="stock" value={item ? item.stock : form.stock} onChange={update} /></label>
+    <div className="inventory-form-section">
+    {item && <div className="inventory-stock-line">
+      <p><span>Existencias actuales</span><strong>{stockFormat.format(Number(item.stock))} {unitNames[item.unit] || item.unit}</strong></p>
+      <div><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => onMovement(item, 'PURCHASE')}><ArrowUp size={16} aria-hidden="true" />Agregar</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => onMovement(item, 'CONSUMPTION')}><ArrowDown size={16} aria-hidden="true" />Retirar</button></div>
+    </div>}
+    <div className="inventory-fields inventory-fields-three">
+      {!item && <label className="inventory-field"><span>Stock inicial</span><input type="number" min="0" step="0.001" inputMode="decimal" name="stock" value={form.stock} onChange={update} /></label>}
       <label className="inventory-field"><span>Stock mínimo <small>{form.unit}</small></span><input type="number" min="0" step="0.001" inputMode="decimal" name="minStock" value={form.minStock} onChange={update} aria-describedby="inventory-min-help" /><em id="inventory-min-help" className="inventory-field-help">Al llegar a esta cantidad se marca «Stock bajo». Con 0 solo avisa cuando se agota.</em></label>
       <label className="inventory-field"><span>Costo unitario <small>COP</small></span><input type="number" min="0" step="0.01" name="unitCost" value={form.unitCost} onChange={update} /></label>
       <label className="inventory-field"><span>Precio de venta <small>COP</small></span><input type="number" min="0" step="0.01" name="salePrice" value={form.salePrice} onChange={update} /></label>
@@ -71,10 +78,11 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} aria-describedby="inventory-active-help" /><span><strong>Artículo activo</strong><em id="inventory-active-help">{form.active !== false ? 'Aparece al registrar ventas y en las alertas de stock.' : 'Inactivo: no aparece al registrar ventas ni en las alertas. Sus datos e historial se conservan.'}</em></span></label>
     </div>
     <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía</span><input className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>{item?.image && !file && <ProductImage src={item.image} alt={item.name} className="inventory-current-image" />}</div>
-    {item && <div className="inventory-form-section"><InventoryHistory item={item} /></div>}
     </AdminFormSections>
-    <div className="inventory-form-actions">{item && <><button type="button" className="shop-button" disabled={busy} onClick={() => onMovement(item, 'PURCHASE')}>Agregar existencias</button><button type="button" className="shop-button" disabled={busy} onClick={() => onMovement(item, 'CONSUMPTION')}>Retirar existencias</button></>}<button className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button" disabled={busy} onClick={onCancel}>Cancelar</button></div>
-  </form>;
+    <div className="inventory-form-actions"><button className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={onCancel}>Cancelar</button></div>
+  </form>
+  {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
+  </>;
 }
 
 export default function InventoryPage() {
