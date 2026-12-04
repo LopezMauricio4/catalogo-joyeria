@@ -343,10 +343,30 @@
 .admin-page.sales-page .sale-record-total { flex:0 0 auto; }
 .admin-page.sales-page .sale-record-total :is(strong,span) { white-space:nowrap; }
 
-/* Products: material (left) and jewelry type (right) as two compact dropdowns. */
-.admin-select-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; flex:0 1 380px; min-width:0; }
-.admin-select-filter { position:relative; display:flex; align-items:center; min-width:0; }
-.admin-select-filter select { appearance:none; width:100%; min-height:48px; padding:0 34px 0 14px; border:1px solid var(--color-forest-300, #b0cdc0); border-radius:999px; background:var(--color-ivory-soft, #fffdf9); color:inherit; font-size:16px; text-overflow:ellipsis; cursor:pointer; }
-.admin-select-filter select:focus-visible { outline:2px solid var(--color-forest-700, #315c4b); outline-offset:2px; }
-.admin-select-filter svg { position:absolute; right:12px; pointer-events:none; }
-@media (max-width: 640px) { .admin-select-filters { flex-basis:100%; } }
+/* Products filter row: magnifier + two small dropdowns, all on one line. */
+.admin-filter-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.admin-page .admin-filter-icon { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; height:48px; padding:0; border:1px solid var(--admin-border); border-radius:999px; background:var(--color-ivory-soft, #fffdf9); color:inherit; }
+.admin-filter-select { position:relative; display:inline-flex; align-items:center; min-width:0; flex:0 1 auto; }
+.admin-filter-select select { appearance:none; max-width:100%; min-height:48px; padding:0 28px 0 14px; border:1px solid var(--admin-border); border-radius:999px; background:var(--color-ivory-soft, #fffdf9); color:inherit; font-size:16px; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.admin-filter-select select:focus-visible, .admin-page .admin-filter-icon:focus-visible { outline:2px solid var(--color-forest-700, #315c4b); outline-offset:2px; }
+.admin-filter-select svg { position:absolute; right:11px; pointer-events:none; }
+.admin-filter-search { display:flex; align-items:center; gap:4px; flex:1 1 100%; min-width:0; padding-left:14px; border:1px solid var(--color-forest-300, #b0cdc0); border-radius:999px; background:#fff; }
+.admin-filter-search input { flex:1; min-width:0; min-height:48px; border:0; background:transparent; font-size:16px; outline:none; }
+.admin-filter-search:focus-within { outline:2px solid var(--color-forest-700, #315c4b); outline-offset:2px; }
+.admin-page .admin-filter-search button { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; height:48px; padding:0; border:0; background:transparent; color:inherit; }
+@media (min-width: 768px) { .admin-filter-search { flex:1 1 320px; } }
+/* Grid so the three always share one line: magnifier, material, type. */
+.admin-filter-row { display:grid; grid-template-columns:48px minmax(0,1fr) minmax(0,1fr); }
+.admin-filter-row.is-searching { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.admin-filter-row.is-searching .admin-filter-search { grid-column:1 / -1; }
+.admin-filter-select, .admin-filter-select select { width:100%; }
+@media (min-width: 768px) {
+  .admin-filter-row { grid-template-columns:48px 190px 190px; justify-content:start; }
+  .admin-filter-row.is-searching { grid-template-columns:minmax(0,420px) 190px 190px; }
+  .admin-filter-row.is-searching .admin-filter-search { grid-column:auto; }
+}
+@media (max-width: 400px) {
+  .admin-filter-row:not(.is-searching) { gap:6px; }
+  .admin-filter-select select { padding:0 24px 0 12px; }
+  .admin-filter-select svg { right:8px; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, RefreshCw, Search, X } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { categories, materialLabels } from '../data/mockProducts';
 import { fetchAdminProducts } from '../services/productApi';
@@ -18,6 +18,9 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
   const [editing, setEditing] = useState(null);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef(null);
+  const searchButton = useRef(null);
   const [material, setMaterial] = useState('');
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
@@ -88,12 +91,15 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
     </div>
     <section aria-label="Lista de productos">
       {/* Filters always in view, like the public catalogue: search, material, type of piece and visibility. */}
-      <div className="admin-product-toolbar">
-        <label className="admin-product-search"><span className="sr-only">Buscar productos</span><div className="admin-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nombre o descripción…" /></div></label>
-        <div className="admin-select-filters">
-          <label className="admin-select-filter"><span className="sr-only">Material</span><select value={material} onChange={event => setMaterial(event.target.value)}>{[['', 'Todo material'], ...Object.entries(materialLabels)].map(([key, label]) => <option key={key || 'all'} value={key}>{label}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></label>
-          <label className="admin-select-filter"><span className="sr-only">Tipo de joya</span><select value={category} onChange={event => setCategory(event.target.value)}>{[{ key: '', label: 'Toda joya' }, ...categories].map(item => <option key={item.key || 'all'} value={item.key}>{item.label} ({counts.category(item.key)})</option>)}</select><ChevronDown size={16} aria-hidden="true" /></label>
-        </div>
+      {/* One row: a small magnifier that opens the search, then material and jewelry type. */}
+      <div className={`admin-filter-row${searchOpen ? ' is-searching' : ''}`}>
+        {searchOpen ? <div className="admin-filter-search">
+          <Search size={16} aria-hidden="true" />
+          <input ref={searchInput} type="search" aria-label="Buscar productos" value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { setSearch(''); setSearchOpen(false); requestAnimationFrame(() => searchButton.current?.focus()); } }} placeholder="Nombre o descripción…" autoFocus />
+          <button type="button" aria-label="Cerrar búsqueda" onClick={() => { setSearch(''); setSearchOpen(false); requestAnimationFrame(() => searchButton.current?.focus()); }}><X size={18} aria-hidden="true" /></button>
+        </div> : <button ref={searchButton} type="button" className="admin-filter-icon" aria-label="Buscar productos" onClick={() => setSearchOpen(true)}><Search size={18} aria-hidden="true" /></button>}
+        <label className="admin-filter-select"><span className="sr-only">Material</span><select value={material} onChange={event => setMaterial(event.target.value)}>{[['', 'Material'], ['oro-18k', 'Oro 18k'], ['laminado', 'Laminado']].map(([key, label]) => <option key={key || 'all'} value={key}>{label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
+        <label className="admin-filter-select"><span className="sr-only">Tipo de joya</span><select value={category} onChange={event => setCategory(event.target.value)}>{[{ key: '', label: 'Tipo' }, ...categories].map(item => <option key={item.key || 'all'} value={item.key}>{item.key ? `${item.label} (${counts.category(item.key)})` : item.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
       </div>
       <div className="admin-list-status">
         <p role="status">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>
