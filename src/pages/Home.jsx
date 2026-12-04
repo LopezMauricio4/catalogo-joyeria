@@ -8,6 +8,7 @@ import ProductCardSkeleton from "../components/ProductCardSkeleton";
 import Reveal from "../components/Reveal";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import { categories } from "../data/mockProducts";
+import { categoriesWithProducts } from "../utils/catalog";
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
 
 const materials = [
@@ -27,52 +28,20 @@ const materials = [
   },
 ];
 
-const CategoryCard = ({ category, products, categoryCount, wideOnMobile }) => {
-  const availableProducts = products.filter(
-    (product) => product.category === category.key,
-  );
-  const activeProduct = availableProducts[0];
-  const sizes = [
-    `(max-width: 767px) ${wideOnMobile ? '100vw' : '48vw'}`,
-    `(max-width: 1023px) ${100 / Math.min(categoryCount, 3)}vw`,
-    `(max-width: 1439px) ${100 / categoryCount}vw`,
-    `${Math.ceil(1440 / categoryCount)}px`,
-  ].join(', ');
-
-  return (
-    <Link to={`/catalogo?categoria=${category.key}`} className="category-card group">
-      {activeProduct && (
-        <ProductImage
-          key={activeProduct.id}
-          src={activeProduct.image}
-          alt={`${category.label}: ${activeProduct.name}`}
-          className="category-card-image"
-          sizes={sizes}
-        />
-      )}
-      <span className="category-card-content">
-        <span className="category-card-label">{category.label}</span>
-        <span className="category-card-action">
-          Explorar
-          <ArrowRight className="h-3 w-3" />
-        </span>
-      </span>
-      <span className="category-card-count">{availableProducts.length} {availableProducts.length === 1 ? 'pieza' : 'piezas'}</span>
-    </Link>
-  );
-};
-
 // isLoading: true mientras App.jsx espera la respuesta de la API (opcional).
 const Home = ({ products, isLoading = false, error = '' }) => {
   useDocumentMeta({});
   const whatsappMessage = "Hola, quiero una asesoría para elegir una joya.";
 
-  // Destacados reales: usa el campo `featured` del backend en vez de "los 3 más recientes".
-  // Si todavía no hay ningún producto marcado como destacado, cae de vuelta a los primeros 4
-  // para que la sección nunca se vea vacía mientras ajustas el panel de admin.
-  const featuredProducts = products.filter((product) => product.featured).slice(0, 4);
-  const showcaseProducts = featuredProducts.length > 0 ? featuredProducts : products.slice(0, 4);
-  const availableCategories = categories.filter(category => products.some(product => product.category === category.key));
+  // Favoritas: primero las marcadas como destacadas en el panel y luego las más recientes,
+  // para que la fila siempre tenga 4 piezas aunque haya pocas destacadas.
+  const newest = [...products].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+  const showcaseProducts = [...new Map([...products.filter(product => product.featured), ...newest].map(product => [product.id, product])).values()].slice(0, 4);
+  // Each collection lists its own jewel types with their real counts, as the catalogue shows them.
+  const collectionTypes = material => categoriesWithProducts(categories, products, material).map(category => ({
+    ...category,
+    count: products.filter(product => product.material === material && product.category === category.key).length,
+  }));
 
   return (
     <div className="home-storefront bg-ivory text-ink-soft">
@@ -115,16 +84,27 @@ const Home = ({ products, isLoading = false, error = '' }) => {
           <p>Explora nuestras dos colecciones: oro 18k y oro laminado 18k. Selecciona una para descubrir sus piezas.</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
-          {materials.map((material) => (
-            <Link key={material.key} to={`/catalogo?material=${material.key}`} className="home-material-photo-card">
-              <img src={material.image} alt={`Joyas de la colección ${material.title}`} loading="lazy" decoding="async" width={material.key === 'oro-18k' ? 562 : 859} height="1000" />
-              <div className="home-material-card-copy">
-                <h3>{material.title}</h3>
-                <p>{material.description}</p>
-                <span className="home-material-card-action">Ver colección <ArrowRight size={16} aria-hidden="true" /></span>
-              </div>
-            </Link>
-          ))}
+          {materials.map((material) => {
+            const collectionUrl = `/catalogo?material=${material.key}`;
+            const types = collectionTypes(material.key);
+            const total = types.reduce((sum, type) => sum + type.count, 0);
+            return (
+              <article key={material.key} className="home-material-photo-card" data-material={material.key}>
+                {/* La foto repite el enlace del título; se oculta a lectores y al tabulador. */}
+                <Link to={collectionUrl} className="home-material-photo" tabIndex={-1} aria-hidden="true">
+                  <img src={material.image} alt="" loading="lazy" decoding="async" width={material.key === 'oro-18k' ? 562 : 859} height="1000" />
+                </Link>
+                <div className="home-material-card-copy">
+                  <h3><Link to={collectionUrl}>{material.title}</Link></h3>
+                  <p>{material.description}</p>
+                  {types.length > 0 && <ul className="home-material-types" aria-label={`Tipos de joya en ${material.title}`}>
+                    {types.map(type => <li key={type.key}><Link to={`${collectionUrl}&categoria=${type.key}`} aria-label={`${type.label}, ${type.count} ${type.count === 1 ? "pieza" : "piezas"}`}>{type.label}<span aria-hidden="true">{type.count}</span></Link></li>)}
+                  </ul>}
+                  <Link to={collectionUrl} className="home-material-card-action">Ver colección{total > 0 && ` (${total})`} <ArrowRight size={16} aria-hidden="true" /></Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </Reveal>
 
@@ -157,21 +137,6 @@ const Home = ({ products, isLoading = false, error = '' }) => {
             <WhatsAppAdvisorButton message={whatsappMessage} className="shop-text-link">Pedir asesoría <ArrowRight size={16} aria-hidden="true" /></WhatsAppAdvisorButton>
           </div>
         )}
-      </Reveal>}
-
-      {/* Categorías */}
-      {availableCategories.length > 0 && <Reveal as="section" className="home-categories bg-stone py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-12 text-center">
-            <h2 className="mt-3 text-4xl font-light tracking-tight text-ink">Encuentra tu estilo</h2>
-          </div>
-
-          <div className="home-category-grid">
-            {availableCategories.map((category, index) => (
-              <CategoryCard key={category.key} category={category} products={products} categoryCount={availableCategories.length} wideOnMobile={index === availableCategories.length - 1 && index % 2 === 0} />
-            ))}
-          </div>
-        </div>
       </Reveal>}
 
       <Reveal as="section" className="home-service-section mx-auto max-w-7xl px-6 py-20">
