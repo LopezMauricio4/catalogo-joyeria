@@ -363,3 +363,31 @@
   .admin-filter-select svg { right:7px; }
 }
 .sales-month dd { white-space:nowrap; }
+
+/* Inventory as a catalog grid: photo first; three per row on phones. */
+.inventory-tile-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:20px 16px; margin:8px 0 0; padding:0; list-style:none; }
+.inventory-tile { display:flex; flex-direction:column; min-width:0; }
+.admin-page .inventory-tile-photo { position:relative; display:block; width:100%; min-height:0; aspect-ratio:1; padding:0; overflow:hidden; border:0; border-radius:6px; background:#ece7df; cursor:pointer; }
+.inventory-tile-photo > :is(img, .product-image-placeholder) { width:100%; height:100%; object-fit:cover; }
+.inventory-tile.is-inactive .inventory-tile-photo > img { opacity:.5; }
+.inventory-tile.is-placeholder .inventory-tile-photo { background:var(--color-forest-50); cursor:default; }
+.inventory-tile-badge { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); padding:2px 7px; border-radius:999px; font-size:11px; line-height:1.4; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.inventory-tile-badge.is-low { background:#f7efd8; color:#6b501a; }
+.inventory-tile-badge.is-empty { background:#f6dfdb; color:#8a2a22; }
+.inventory-tile-badge.is-inactive { background:var(--color-forest-900); color:var(--color-ivory-soft); }
+.admin-page .inventory-tile-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:48px; padding:6px 0 0; border:0; background:none; text-align:left; font-size:14px; font-weight:500; line-height:1.3; color:var(--color-ink); overflow-wrap:anywhere; cursor:pointer; }
+.inventory-tile-stock { font-size:13px; color:var(--color-ink-muted); font-variant-numeric:tabular-nums; }
+.inventory-tile-stock strong { font-size:15px; font-weight:600; color:var(--color-ink); }
+.inventory-tile.is-low .inventory-tile-stock strong { color:var(--color-gold-800); }
+.inventory-tile.is-empty .inventory-tile-stock strong { color:#9a3028; }
+.inventory-tile-price { font-size:13px; color:var(--color-ink-muted); font-variant-numeric:tabular-nums; }
+.inventory-tile-photo:active { transform:scale(.98); }
+.inventory-tile-photo { transition:transform 120ms ease; }
+@media (hover:hover) and (pointer:fine) { .inventory-tile-name:hover { text-decoration:underline; text-underline-offset:3px; } }
+@media (prefers-reduced-motion: reduce) { .inventory-tile-photo:active { transform:none; } }
+@media (max-width:1023px) { .inventory-tile-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (max-width:640px) {
+  .inventory-tile-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 8px; }
+  .admin-page .inventory-tile-name { font-size:13px; }
+  .inventory-tile-badge { font-size:10px; padding:1px 6px; left:4px; top:4px; max-width:calc(100% - 8px); }
+}
