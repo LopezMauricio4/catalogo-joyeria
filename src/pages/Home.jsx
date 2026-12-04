@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import JewelryCard from "../components/JewelryCard";
 import HomeHeroVideo from "../components/HomeHeroVideo";
+import ProductImage from "../components/ProductImage";
 import InstagramProfile from '../components/InstagramProfile';
 import TikTokProfile from '../components/TikTokProfile';
 import ProductCardSkeleton from "../components/ProductCardSkeleton";
@@ -29,8 +31,22 @@ const materials = [
 ];
 
 // isLoading: true mientras App.jsx espera la respuesta de la API (opcional).
+// The video hero is for phones only; computers keep the photo hero.
+const phoneQuery = '(max-width: 767px)';
+const usePhone = () => {
+  const [phone, setPhone] = useState(() => window.matchMedia(phoneQuery).matches);
+  useEffect(() => {
+    const query = window.matchMedia(phoneQuery);
+    const change = () => setPhone(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, []);
+  return phone;
+};
+
 const Home = ({ products, isLoading = false, error = '' }) => {
   useDocumentMeta({});
+  const phone = usePhone();
   const whatsappMessage = "Hola, quiero una asesoría para elegir una joya.";
   // "Explorar joyas" baja a las colecciones, donde se elige entre oro 18k y oro laminado.
   const exploreCollections = event => {
@@ -60,7 +76,7 @@ const Home = ({ products, isLoading = false, error = '' }) => {
   return (
     <div className="home-storefront bg-ivory text-ink-soft">
       {/* Hero */}
-      <section className="home-hero-screen">
+      {phone ? <section className="home-hero-screen is-video">
         <HomeHeroVideo />
 
         <div className="home-hero-content">
@@ -78,7 +94,36 @@ const Home = ({ products, isLoading = false, error = '' }) => {
             </div>
           </div>
         </div>
-      </section>
+      </section> : <section className="home-hero-screen">
+        <div className="home-hero-visual">
+          <ProductImage
+            src="/images/inicio-alpez.webp"
+            srcSet="/images/inicio-alpez-768.webp 768w, /images/inicio-alpez.webp 1440w"
+            sizes="55vw"
+            alt="Detalle de una joya Alpez con balines dorados"
+            width={1440}
+            height={1920}
+            eager
+            fetchPriority="high"
+          />
+        </div>
+
+        <div className="home-hero-content">
+          <div className="home-hero-copy">
+            <h1>Una joya para<br />cada momento.</h1>
+            <p>Descubre nuestras piezas en oro 18k y oro laminado. Encuentra la que va contigo.</p>
+
+            <div className="home-hero-actions">
+              <Link to="/catalogo" className="luxury-btn luxury-btn-primary">
+                Explorar catálogo
+              </Link>
+              <WhatsAppAdvisorButton message={whatsappMessage} className="shop-text-link">
+                Asesoría personalizada <ArrowRight size={16} />
+              </WhatsAppAdvisorButton>
+            </div>
+          </div>
+        </div>
+      </section>}
 
       {/* Materiales */}
       <Reveal as="section" id="colecciones" tabIndex={-1} className="home-material-section mx-auto max-w-7xl px-6 py-20">
