@@ -8,7 +8,6 @@ import { formatPrice, normalizeText } from '../utils/catalog';
 import { plural } from '../utils/adminFormat';
 import ProductImage from '../components/ProductImage';
 import BottomSheet from '../components/BottomSheet';
-import AdminFilters from '../components/AdminFilters';
 import ProductEditor from './ProductEditor';
 import AdminNavigation from '../components/AdminNavigation';
 
@@ -72,7 +71,14 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
     onSaveProduct={async (payload, id) => {
       replaceProduct(await onSaveProduct(payload, id));
     }} onCancel={() => setView('products')} />;
-  const hiddenCount = products.filter(product => !product.visible).length;
+  // Counts for the chips: each one ignores its own filter, so it says what choosing it would show.
+  const matches = (product, skip) => (skip === 'visibility' || filter === 'all' || product.visible === (filter === 'visible')) &&
+    (!material || product.material === material) && (skip === 'category' || !category || product.category === category) &&
+    normalizeText(`${product.name} ${product.description}`).includes(normalizeText(search));
+  const counts = {
+    category: key => products.filter(product => matches(product, 'category') && (!key || product.category === key)).length,
+    visibility: key => products.filter(product => matches(product, 'visibility') && (key === 'all' || product.visible === (key === 'visible'))).length,
+  };
   const reload = () => { setLoading(true); setLoadError(''); setRevision(n => n + 1); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
@@ -81,15 +87,21 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
       <div className="admin-heading-actions"><Link className="admin-text-link" to="/catalogo">Ver catálogo público</Link><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => edit(null)} disabled={busy || loading}><Plus size={18} aria-hidden="true" />Agregar producto</button></div>
     </div>
     <section aria-label="Lista de productos">
-      <AdminFilters className="admin-product-filters">
-        <label className="admin-product-search">Buscar<div className="admin-search"><Search size={15} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nombre o descripción…" /></div></label>
-        <label>Visibilidad<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todos</option><option value="visible">Visibles</option><option value="hidden">Ocultos</option></select></label>
-        <label>Material<select value={material} onChange={event => setMaterial(event.target.value)}><option value="">Todos</option>{Object.entries(materialLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-        <label>Categoría<select value={category} onChange={event => setCategory(event.target.value)}><option value="">Todas</option>{categories.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
-      </AdminFilters>
+      {/* Filters always in view, like the public catalogue: search, material, type of piece and visibility. */}
+      <div className="admin-product-toolbar">
+        <label className="admin-product-search"><span className="sr-only">Buscar productos</span><div className="admin-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nombre o descripción…" /></div></label>
+        <div className="admin-segmented admin-material-segmented" role="group" aria-label="Material">
+          {[['', 'Todos'], ...Object.entries(materialLabels)].map(([key, label]) => <button key={key || 'all'} type="button" data-material={key || undefined} aria-pressed={material === key} onClick={() => setMaterial(key)}>{label}</button>)}
+        </div>
+      </div>
+      <div className="admin-chip-row" role="group" aria-label="Tipo de joya">
+        {[{ key: '', label: 'Todas' }, ...categories].map(item => <button key={item.key || 'all'} type="button" aria-pressed={category === item.key} onClick={() => setCategory(item.key)}>{item.label}<span className="admin-chip-count" aria-hidden="true">{counts.category(item.key)}</span></button>)}
+      </div>
       <div className="admin-list-status">
         <p role="status">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>
-        {!loading && !loadError && hiddenCount > 0 && filter !== 'hidden' && <button type="button" className="admin-text-link" onClick={() => setFilter('hidden')}>{plural(hiddenCount, 'oculto', 'ocultos')} · Revisar</button>}
+        {!loading && !loadError && <div className="admin-segmented admin-visibility-segmented" role="group" aria-label="Visibilidad">
+          {[['all', 'Todos'], ['visible', 'Visibles'], ['hidden', 'Ocultos']].map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}<span className="admin-chip-count" aria-hidden="true">{counts.visibility(key)}</span></button>)}
+        </div>}
         <button type="button" className="admin-icon-button" aria-label="Actualizar lista de productos" title="Actualizar lista" disabled={loading || busy} onClick={reload}><RefreshCw size={18} aria-hidden="true" /></button>
       </div>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar la lista de productos. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={reload}>Reintentar</button></div>
