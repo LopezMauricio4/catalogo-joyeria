@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Eye, EyeOff, Trash2, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, RefreshCw, Search } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { categories, materialLabels } from '../data/mockProducts';
 import { fetchAdminProducts } from '../services/productApi';
@@ -90,12 +90,10 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
       {/* Filters always in view, like the public catalogue: search, material, type of piece and visibility. */}
       <div className="admin-product-toolbar">
         <label className="admin-product-search"><span className="sr-only">Buscar productos</span><div className="admin-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nombre o descripción…" /></div></label>
-        <div className="admin-segmented admin-material-segmented" role="group" aria-label="Material">
-          {[['', 'Todos'], ...Object.entries(materialLabels)].map(([key, label]) => <button key={key || 'all'} type="button" data-material={key || undefined} aria-pressed={material === key} onClick={() => setMaterial(key)}>{label}</button>)}
+        <div className="admin-select-filters">
+          <label className="admin-select-filter"><span className="sr-only">Material</span><select value={material} onChange={event => setMaterial(event.target.value)}>{[['', 'Todo material'], ...Object.entries(materialLabels)].map(([key, label]) => <option key={key || 'all'} value={key}>{label}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></label>
+          <label className="admin-select-filter"><span className="sr-only">Tipo de joya</span><select value={category} onChange={event => setCategory(event.target.value)}>{[{ key: '', label: 'Toda joya' }, ...categories].map(item => <option key={item.key || 'all'} value={item.key}>{item.label} ({counts.category(item.key)})</option>)}</select><ChevronDown size={16} aria-hidden="true" /></label>
         </div>
-      </div>
-      <div className="admin-chip-row" role="group" aria-label="Tipo de joya">
-        {[{ key: '', label: 'Todas' }, ...categories].map(item => <button key={item.key || 'all'} type="button" aria-pressed={category === item.key} onClick={() => setCategory(item.key)}>{item.label}<span className="admin-chip-count" aria-hidden="true">{counts.category(item.key)}</span></button>)}
       </div>
       <div className="admin-list-status">
         <p role="status">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>

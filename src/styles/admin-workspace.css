@@ -342,3 +342,11 @@
 .sales-page .admin-list-status p { flex:1 1 auto; min-width:0; }
 .admin-page.sales-page .sale-record-total { flex:0 0 auto; }
 .admin-page.sales-page .sale-record-total :is(strong,span) { white-space:nowrap; }
+
+/* Products: material (left) and jewelry type (right) as two compact dropdowns. */
+.admin-select-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; flex:0 1 380px; min-width:0; }
+.admin-select-filter { position:relative; display:flex; align-items:center; min-width:0; }
+.admin-select-filter select { appearance:none; width:100%; min-height:48px; padding:0 34px 0 14px; border:1px solid var(--color-forest-300, #b0cdc0); border-radius:999px; background:var(--color-ivory-soft, #fffdf9); color:inherit; font-size:16px; text-overflow:ellipsis; cursor:pointer; }
+.admin-select-filter select:focus-visible { outline:2px solid var(--color-forest-700, #315c4b); outline-offset:2px; }
+.admin-select-filter svg { position:absolute; right:12px; pointer-events:none; }
+@media (max-width: 640px) { .admin-select-filters { flex-basis:100%; } }
