@@ -54,6 +54,7 @@
   .mobile-navigation-brand { font-size:22px; letter-spacing:.1em; }
   .mobile-menu-links, .mobile-menu-account { padding-inline:20px; }
   .navigation-sheet .filter-sheet-heading { padding-inline:20px; }
+  .navigation-sheet .filter-sheet-heading h2 { font-size:28px; }
 }
 @media (hover:hover) and (pointer:fine) {
   .nav-icon-button:hover, .mobile-menu-links > a:hover { background:var(--color-forest-50); }

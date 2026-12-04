@@ -114,7 +114,7 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
       {isSearchOpen && <HeaderSearch onClose={closeSearch} />}
     </header>
 
-    <BottomSheet id="mobile-menu" open={panel === 'menu'} onClose={closeMenu} title="Explora Alpez" closeLabel="Cerrar menú" className="navigation-sheet" mobileBreakpoint={1023}>
+    <BottomSheet id="mobile-menu" open={panel === 'menu'} onClose={closeMenu} title="Explora Alpez" closeLabel="Cerrar menú" className="navigation-sheet" mobileBreakpoint={1023} side="left">
       <div className="navigation-sheet-content">
         <nav className="mobile-menu-links" aria-label="Navegación móvil">
           <ShopNavLink to="/" onClick={closeMenu}>Inicio <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
