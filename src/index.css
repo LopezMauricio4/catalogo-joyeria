@@ -1433,3 +1433,21 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .home-hero-actions .shop-text-link { color:white; }
 }
 @media (prefers-reduced-motion:reduce) { .home-hero-visual > video, .home-hero-pause { transition:none; } }
+
+/* Móvil: el video queda fijo detrás de la página, pausado al bajar, y se desvanece hasta el fondo claro
+   mientras las secciones suben por encima. */
+@media (max-width:767px) {
+  .home-hero-visual.is-backdrop { position:fixed; inset:80px 0 auto; z-index:0; height:calc(100svh - 80px); min-height:520px; max-height:900px; opacity:calc(1 - var(--hero-fade, 0)); will-change:opacity; }
+  .home-hero-visual.is-backdrop.is-gone { visibility:hidden; }
+  .home-hero-visual.is-backdrop.is-scrolled .home-hero-pause { opacity:0; pointer-events:none; }
+  .home-storefront:has(.is-backdrop) > :not(.home-hero-screen) { position:relative; z-index:1; }
+  .home-hero-screen:has(.is-backdrop) .home-hero-content { opacity:max(0, calc(1 - var(--hero-fade, 0) * 1.6)); }
+  .home-hero-screen:has(.is-faded) .home-hero-content { visibility:hidden; }
+
+  /* Tarjetas de colección: más espacio para el texto y las pastillas. */
+  .home-material-photo-card { grid-template-columns:96px minmax(0,1fr); }
+  .home-material-card-copy { padding:14px; }
+  .home-material-card-copy h3 { font-size:24px; overflow-wrap:anywhere; }
+  .home-material-types a { padding:6px 10px; }
+  .home-material-card-action { white-space:nowrap; }
+}

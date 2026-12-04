@@ -18,20 +18,50 @@ export default function HomeHeroVideo() {
   const [withVideo] = useState(motionAllowed);
   const [playing, setPlaying] = useState(false);
   const video = useRef(null);
+  const visual = useRef(null);
   const userPausedRef = useRef(false);
+  // On phones the video stays fixed behind the page: the sections slide up over it, it pauses
+  // as soon as the visitor scrolls, and it fades out until only the light background remains.
+  const [backdrop, setBackdrop] = useState(() => withVideo && window.matchMedia('(max-width: 767px)').matches);
+
+  useEffect(() => {
+    if (!withVideo) return undefined;
+    const query = window.matchMedia('(max-width: 767px)');
+    const change = () => setBackdrop(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, [withVideo]);
 
   useEffect(() => {
     const node = video.current;
     if (!node) return undefined;
-    const play = () => node.play().catch(() => setPlaying(false));
-    // Only plays while the hero is on screen: scrolling away pauses it to save battery.
+    const play = () => { if (!userPausedRef.current) node.play().catch(() => setPlaying(false)); };
+    if (backdrop) {
+      const box = visual.current;
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const fade = Math.min(1, Math.max(0, window.scrollY / (box.offsetHeight * 0.7)));
+        // On the hero section, so the title and buttons fade with the video.
+        box.parentElement.style.setProperty('--hero-fade', fade.toFixed(3));
+        box.classList.toggle('is-scrolled', fade > 0.01);
+        box.classList.toggle('is-gone', fade >= 1);
+        // The title and buttons are nearly invisible by then: they stop taking taps.
+        box.classList.toggle('is-faded', fade > 0.55);
+        if (fade > 0.01) node.pause(); else play();
+      };
+      const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+      update();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); box.parentElement.style.removeProperty('--hero-fade'); };
+    }
+    // Wider screens: it only plays while the hero is on screen, to save battery.
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !userPausedRef.current) play();
-      else node.pause();
+      if (entry.isIntersecting) play(); else node.pause();
     }, { threshold: 0.15 });
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [backdrop]);
 
   const toggle = () => {
     const node = video.current;
@@ -41,7 +71,7 @@ export default function HomeHeroVideo() {
     if (pause) node.pause(); else node.play().catch(() => setPlaying(false));
   };
 
-  return <div className="home-hero-visual">
+  return <div ref={visual} className={`home-hero-visual${backdrop ? ' is-backdrop' : ''}`}>
     <img src={clip.poster} alt={clip.alt} width={720} height={1280} fetchPriority="high" decoding="async" />
     {withVideo && <>
       <video ref={video} className={playing ? 'is-playing' : ''} src={clip.src} poster={clip.poster} muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1}
