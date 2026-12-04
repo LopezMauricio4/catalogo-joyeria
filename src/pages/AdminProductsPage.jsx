@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Plus, Pencil, Eye, EyeOff, Trash2, Search, X } from 'lucide-react';
+import { Plus, Pencil, Eye, EyeOff, Trash2 } from 'lucide-react';
+import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { categories, materialLabels } from '../data/mockProducts';
 import { fetchAdminProducts } from '../services/productApi';
@@ -18,9 +19,6 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
   const [editing, setEditing] = useState(null);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInput = useRef(null);
-  const searchButton = useRef(null);
   const [material, setMaterial] = useState('');
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
@@ -90,17 +88,11 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
     </div>
     <section aria-label="Lista de productos">
       {/* Filters always in view, like the public catalogue: search, material, type of piece and visibility. */}
-      {/* One row: a small magnifier that opens the search, then material and jewelry type. */}
-      <div className={`admin-filter-row${searchOpen ? ' is-searching' : ''}`}>
-        {searchOpen ? <div className="admin-filter-search">
-          <Search size={16} aria-hidden="true" />
-          <input ref={searchInput} type="search" aria-label="Buscar productos" value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { setSearch(''); setSearchOpen(false); requestAnimationFrame(() => searchButton.current?.focus()); } }} placeholder="Nombre o descripción…" autoFocus />
-          <button type="button" aria-label="Cerrar búsqueda" onClick={() => { setSearch(''); setSearchOpen(false); requestAnimationFrame(() => searchButton.current?.focus()); }}><X size={18} aria-hidden="true" /></button>
-        </div> : <button ref={searchButton} type="button" className="admin-filter-icon" aria-label="Buscar productos" onClick={() => setSearchOpen(true)}><Search size={18} aria-hidden="true" /></button>}
-        <label className="admin-filter-select"><span className="sr-only">Material</span><select value={material} onChange={event => setMaterial(event.target.value)}>{[['', 'Material'], ['oro-18k', 'Oro 18k'], ['laminado', 'Laminado']].map(([key, label]) => <option key={key || 'all'} value={key}>{label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
-        <label className="admin-filter-select"><span className="sr-only">Tipo de joya</span><select value={category} onChange={event => setCategory(event.target.value)}>{[{ key: '', label: 'Tipo' }, ...categories].map(item => <option key={item.key || 'all'} value={item.key}>{item.key ? `${item.label} (${counts.category(item.key)})` : item.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
-        <label className="admin-filter-select"><span className="sr-only">Visibilidad</span><select value={filter} onChange={event => setFilter(event.target.value)}>{[['all', 'Estado'], ['visible', 'Visibles'], ['hidden', 'Ocultos']].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label>
-      </div>
+      <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar productos" placeholder="Nombre o descripción…" filters={[
+        { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro-18k', 'Oro 18k'], ['laminado', 'Laminado']] },
+        { label: 'Tipo de joya', value: category, onChange: setCategory, weight: 0.85, options: [['', 'Tipo'], ...categories.map(item => [item.key, `${item.label} (${counts.category(item.key)})`])] },
+        { label: 'Visibilidad', value: filter, onChange: setFilter, weight: 1.05, options: [['all', 'Estado'], ['visible', 'Visibles'], ['hidden', 'Ocultos']] },
+      ]} />
       <p role="status" className="sr-only">{loading ? 'Cargando productos…' : loadError ? 'Lista no disponible' : `${plural(filtered.length, 'producto', 'productos')}${filtered.length !== products.length ? ` de ${products.length}` : ''}`}</p>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar la lista de productos. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={reload}>Reintentar</button></div>
         : loading ? <div className="admin-catalog-grid" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <div key={index} className="admin-catalog-card is-placeholder"><span className="admin-catalog-photo" /></div>)}</div>

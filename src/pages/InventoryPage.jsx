@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, RefreshCw, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
 import ProductImage from '../components/ProductImage';
@@ -121,26 +122,16 @@ export default function InventoryPage() {
     <AdminNavigation />
     <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>{editing === undefined && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div>}</div>
     {editing !== undefined ? <ItemForm item={editing} onMovement={openMovement} onSaved={saved} onCancel={() => setEditing(undefined)} /> : <>
-      <div className="admin-product-toolbar">
-        <label className="admin-product-search"><span className="sr-only">Buscar insumos</span><div className="admin-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar insumo…" /></div></label>
-        <div className="admin-segmented admin-material-segmented" role="group" aria-label="Material">
-          {[['', 'Todos'], ...materials.map(value => [value, materialLabels[value]])].map(([key, label]) => <button key={key || 'all'} type="button" aria-pressed={material === key} onClick={() => setMaterial(key)}>{label}</button>)}
-        </div>
-      </div>
-      <div className="admin-chip-row" role="group" aria-label="Categoría">
-        {['', ...categories].map(key => <button key={key || 'all'} type="button" aria-pressed={category === key} onClick={() => setCategory(key)}>{key ? categoryLabel(key) : 'Todas'}<span className="admin-chip-count" aria-hidden="true">{counts.category(key)}</span></button>)}
-      </div>
+      <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
+        { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
+        { label: 'Categoría', value: category, onChange: setCategory, weight: 0.85, options: [['', 'Tipo'], ...categories.map(key => [key, `${categoryLabel(key)} (${counts.category(key)})`])] },
+        { label: 'Estado', value: status, onChange: setStatus, weight: 1.05, options: [['all', 'Estado'], ['review', `Por reponer (${counts.status('review')})`], ['inactive', `Inactivos (${counts.status('inactive')})`]] },
+      ]} />
       {!loading && !loadError && items.length > 0 && <dl className="sales-month inventory-summary is-two" aria-label="Valor del inventario">
         <div><dt>Valor a costo{filteredView && <small> · según filtros</small>}</dt><dd>{formatCop(value.cost / 100)}</dd></div>
         <div><dt>Valor a precio de venta{filteredView && <small> · según filtros</small>}</dt><dd>{formatCop(value.sale / 100)}</dd></div>
       </dl>}
-      <div className="admin-list-status">
-        <p role="status">{loading ? 'Cargando inventario…' : loadError ? 'Inventario no disponible' : `${plural(filtered.length, 'artículo', 'artículos')}${filtered.length !== items.length ? ` de ${items.length}` : ''}`}</p>
-        {!loading && !loadError && <div className="admin-segmented admin-visibility-segmented" role="group" aria-label="Estado">
-          {[['all', 'Todos'], ['review', 'Por reponer'], ['inactive', 'Inactivos']].map(([key, label]) => { const count = counts.status(key); return <button key={key} type="button" className={key === 'review' && count > 0 ? 'is-alert' : ''} aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span className="admin-chip-count" aria-hidden="true">{count}</span></button>; })}
-        </div>}
-        <button type="button" className="admin-icon-button" aria-label="Actualizar inventario" title="Actualizar inventario" disabled={loading} onClick={() => { setLoading(true); setRevision(value => value + 1); }}><RefreshCw size={18} aria-hidden="true" /></button>
-      </div>
+      <p role="status" className="sr-only">{loading ? 'Cargando inventario…' : loadError ? 'Inventario no disponible' : `${plural(filtered.length, 'artículo', 'artículos')}${filtered.length !== items.length ? ` de ${items.length}` : ''}`}</p>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar el inventario. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Reintentar</button></div>
         : loading ? <div className="admin-product-list" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => <div key={index} className="admin-product-row is-placeholder" />)}</div>
         : filtered.length ? <div className="inventory-stock-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} />)}</div>

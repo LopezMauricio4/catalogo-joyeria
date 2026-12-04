@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Plus, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
+import AdminFilterRow from '../components/AdminFilterRow';
 import AdminNavigation from '../components/AdminNavigation';
 import { fetchSales, createSale } from '../services/salesApi';
 import SaleForm from '../components/SaleForm';
@@ -41,16 +42,15 @@ export default function SalesPage({ services = defaultServices }) {
     <AdminNavigation />
     <div className="admin-toolbar admin-page-heading"><div><h1>Ventas</h1><p>Ventas confirmadas y materiales vendidos.</p></div>{!adding && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />Registrar venta</button></div>}</div>
     {adding ? <SaleForm services={services} onCancel={() => setAdding(false)} onSaved={() => { showToast('Venta registrada e inventario actualizado', 'success'); setAdding(false); setLoading(true); setRevision(n => n + 1); }} /> : <>
-      <div className="admin-product-toolbar sales-toolbar">
-        <label className="admin-product-search"><span className="sr-only">Buscar por cliente o teléfono</span><div className="admin-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Cliente o teléfono…" /></div></label>
-        <label className="sales-month-select"><span className="sr-only">Mes</span><select value={month} onChange={event => setMonth(event.target.value)}>{months.map(key => <option key={key} value={key}>{monthName(key).replace(/^./, letter => letter.toLocaleUpperCase('es'))}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></label>
-      </div>
+      <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar por cliente o teléfono" placeholder="Cliente o teléfono…" filters={[
+        { label: 'Mes', value: month, onChange: setMonth, options: months.map(key => [key, monthName(key).replace(/^./, letter => letter.toLocaleUpperCase('es'))]) },
+      ]} />
       {!loading && !error && <dl className="sales-month" aria-label={`Resumen de ${monthLabel}`}>
         <div><dt>Ventas</dt><dd>{summary.count}</dd></div>
         <div><dt>Vendido</dt><dd>{money(summary.total)}</dd></div>
         <div className={summary.profit < 0 ? 'sale-record-loss' : ''}><dt>{summary.profit < 0 ? 'Pérdida bruta' : 'Ganancia bruta'}</dt><dd>{money(summary.profit)}</dd></div>
       </dl>}
-      <div className="admin-list-status"><p role="status">{loading ? 'Cargando ventas…' : error ? 'Ventas no disponibles' : `${query ? plural(shown.length, 'resultado', 'resultados') : plural(shown.length, 'venta', 'ventas')} · ${data.total} en total`}</p><button type="button" className="admin-icon-button" aria-label="Actualizar lista de ventas" title="Actualizar lista" disabled={loading} onClick={() => { setLoading(true); setRevision(n => n + 1); }}><RefreshCw size={18} aria-hidden="true" /></button></div>
+      <p role="status" className="sr-only">{loading ? 'Cargando ventas…' : error ? 'Ventas no disponibles' : `${query ? plural(shown.length, 'resultado', 'resultados') : plural(shown.length, 'venta', 'ventas')} · ${data.total} en total`}</p>
       {error ? <div role="alert" className="admin-block-error"><p>No se pudieron cargar las ventas. {error}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(n => n + 1); }}>Reintentar</button></div> : loading ? <div className="admin-product-list" aria-hidden="true">{Array.from({ length: 3 }, (_, index) => <div key={index} className="admin-product-row is-placeholder" />)}</div> : shown.length ? <div className="sales-list">{shown.map(sale => { const profit = Number(sale.total) - Number(sale.totalCost); return <article className="sale-record" key={sale.id}>
         <div className="sale-record-heading"><div><h2>{sale.customerName}</h2><p>{shortDate(sale.occurredAt)}</p>{sale.customerPhone && <p className="admin-data-number">{sale.customerPhone}</p>}</div><div className="sale-record-total"><strong>{money(sale.total)}</strong><span className={profit < 0 ? 'is-loss' : ''}>{profit < 0 ? 'Pérdida' : 'Ganancia'} {money(Math.abs(profit))}</span></div></div>
         <details className="sale-record-details">
