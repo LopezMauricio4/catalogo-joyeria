@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import JewelryCard from "../components/JewelryCard";
-import ProductImage from "../components/ProductImage";
+import HomeHeroVideo from "../components/HomeHeroVideo";
 import InstagramProfile from '../components/InstagramProfile';
 import TikTokProfile from '../components/TikTokProfile';
 import ProductCardSkeleton from "../components/ProductCardSkeleton";
@@ -32,6 +32,15 @@ const materials = [
 const Home = ({ products, isLoading = false, error = '' }) => {
   useDocumentMeta({});
   const whatsappMessage = "Hola, quiero una asesoría para elegir una joya.";
+  // "Explorar joyas" baja a las colecciones, donde se elige entre oro 18k y oro laminado.
+  const exploreCollections = event => {
+    const target = document.getElementById('colecciones');
+    if (!target) return;
+    event.preventDefault();
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    target.focus({ preventScroll: true });
+  };
 
   // Favoritas: primero las marcadas como destacadas en el panel y luego las más recientes,
   // para que la fila siempre tenga 4 piezas aunque haya pocas destacadas.
@@ -47,28 +56,17 @@ const Home = ({ products, isLoading = false, error = '' }) => {
     <div className="home-storefront bg-ivory text-ink-soft">
       {/* Hero */}
       <section className="home-hero-screen">
-        <div className="home-hero-visual">
-          <ProductImage
-            src="/images/inicio-alpez.webp"
-            srcSet="/images/inicio-alpez-768.webp 768w, /images/inicio-alpez.webp 1440w"
-            sizes="(max-width: 767px) 100vw, 55vw"
-            alt="Detalle de una joya Alpez con balines dorados"
-            width={1440}
-            height={1920}
-            eager
-            fetchPriority="high"
-          />
-        </div>
+        <HomeHeroVideo />
 
         <div className="home-hero-content">
           <div className="home-hero-copy">
-            <h1>Una joya para<br />cada momento.</h1>
-            <p>Descubre nuestras piezas en oro 18k y oro laminado. Encuentra la que va contigo.</p>
+            <h1>Alpez Joyería</h1>
+            <p>Oro 18k y oro laminado, hechos para ti.</p>
 
             <div className="home-hero-actions">
-              <Link to="/catalogo" className="luxury-btn luxury-btn-primary">
-                Explorar catálogo
-              </Link>
+              <a href="#colecciones" className="luxury-btn luxury-btn-primary" onClick={exploreCollections}>
+                Explorar joyas
+              </a>
               <WhatsAppAdvisorButton message={whatsappMessage} className="shop-text-link">
                 Asesoría personalizada <ArrowRight size={16} />
               </WhatsAppAdvisorButton>
@@ -78,7 +76,7 @@ const Home = ({ products, isLoading = false, error = '' }) => {
       </section>
 
       {/* Materiales */}
-      <Reveal as="section" className="home-material-section mx-auto max-w-7xl px-6 py-20">
+      <Reveal as="section" id="colecciones" tabIndex={-1} className="home-material-section mx-auto max-w-7xl px-6 py-20">
         <div className="home-material-heading">
           <h2>Nuestras colecciones</h2>
           <p>Explora nuestras dos colecciones: oro 18k y oro laminado 18k. Selecciona una para descubrir sus piezas.</p>

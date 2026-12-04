@@ -1404,3 +1404,32 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .home-material-types a { padding:6px 12px; font-size:13px; gap:6px; }
   .home-material-section .grid { gap:14px; }
 }
+
+/* Portada con video: la imagen fija pinta primero y el video aparece encima cuando ya corre. */
+.home-hero-visual { position:relative; background:#2a2622; }
+.home-hero-visual > :is(img, video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 55%; }
+.home-hero-visual > video { opacity:0; transition:opacity 500ms ease; }
+.home-hero-visual > video.is-playing { opacity:1; }
+.home-hero-pause { position:absolute; top:16px; right:16px; z-index:2; display:grid; place-items:center; width:44px; height:44px; border:1px solid rgb(255 255 255 / .35); border-radius:50%; background:rgb(7 23 18 / .45); color:white; backdrop-filter:blur(6px); cursor:pointer; transition:background-color 140ms ease, transform 140ms ease; }
+.home-hero-pause:active { transform:scale(.94); }
+.home-hero-pause:focus-visible { outline:2px solid white; outline-offset:3px; }
+@media (hover:hover) and (pointer:fine) { .home-hero-pause:hover { background:rgb(7 23 18 / .65); } }
+#colecciones { scroll-margin-top:96px; }
+#colecciones:focus { outline:none; }
+
+/* Móvil: el video ocupa toda la pantalla y el nombre, el slogan y el botón van encima, abajo. */
+@media (max-width:767px) {
+  .home-hero-screen { position:relative; display:block; height:calc(100svh - 80px); min-height:520px; max-height:900px; }
+  .home-hero-visual { position:absolute; inset:0; height:auto; }
+  .home-hero-visual::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(180deg, rgb(7 23 18 / 0) 35%, rgb(7 23 18 / .6) 62%, rgb(7 23 18 / .85) 100%); }
+  /* Sube un poco la joya para que el nombre y el botón queden debajo de ella, no encima. */
+  .home-hero-visual > :is(img, video) { inset:-12% 0 auto; height:112%; }
+  .home-hero-content { position:absolute; inset:auto 0 0; z-index:2; padding:0 var(--spacing-storefront-gutter) max(36px, env(safe-area-inset-bottom)); text-align:center; }
+  .home-hero-copy { margin-inline:auto; color:white; }
+  .home-hero-copy h1 { margin-bottom:10px; color:white; font-size:clamp(42px,12vw,56px); }
+  .home-hero-copy > p { margin-inline:auto; font-size:16px; color:rgb(255 255 255 / .9); text-wrap:balance; }
+  .home-hero-actions { align-items:center; margin-top:22px; }
+  .home-hero-actions .luxury-btn-primary { min-width:220px; background:var(--color-ivory); border-color:var(--color-ivory); color:var(--color-forest-900); }
+  .home-hero-actions .shop-text-link { color:white; }
+}
+@media (prefers-reduced-motion:reduce) { .home-hero-visual > video, .home-hero-pause { transition:none; } }

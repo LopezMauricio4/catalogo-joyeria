@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
  *   <Reveal as="section" className="py-20">...</Reveal>
  *   <Reveal delay={100}>...</Reveal>
  */
-const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div' }) => {
+const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div', ...rest }) => {
   const ref = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -41,6 +41,7 @@ const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div' }) => {
 
   return (
     <Tag
+      {...rest}
       ref={ref}
       style={{ '--reveal-delay': `${delay}ms` }}
       className={`reveal-section ${isVisible ? 'is-revealed' : ''} ${className}`}
