@@ -38,7 +38,12 @@ const Home = ({ products, isLoading = false, error = '' }) => {
     if (!target) return;
     event.preventDefault();
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    // Centre the heading and both collections on screen (the header hides while scrolling down);
+    // if they do not fit, start at the heading.
+    const first = target.firstElementChild.getBoundingClientRect();
+    const last = target.lastElementChild.getBoundingClientRect();
+    const gap = Math.max(16, (window.innerHeight - (last.bottom - first.top)) / 2);
+    window.scrollTo({ top: window.scrollY + first.top - gap, behavior: smooth ? 'smooth' : 'auto' });
     target.focus({ preventScroll: true });
   };
 
