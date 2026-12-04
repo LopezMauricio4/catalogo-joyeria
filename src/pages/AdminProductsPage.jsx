@@ -86,7 +86,7 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
     <div className="admin-toolbar admin-page-heading">
-      <div><h1>Productos</h1><p>Piezas del catálogo público: precio, visibilidad y fotos.</p></div>
+      <div><h1>Productos</h1></div>
       <div className="admin-heading-actions"><Link className="admin-text-link" to="/catalogo">Ver catálogo público</Link><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => edit(null)} disabled={busy || loading}><Plus size={18} aria-hidden="true" />Agregar producto</button></div>
     </div>
     <section aria-label="Lista de productos">
