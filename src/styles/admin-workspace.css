@@ -233,3 +233,46 @@
 }
 .admin-form-panel .inventory-field { align-content:start; }
 .admin-form-panel .product-editor-section { display:grid; gap:16px; }
+
+/* Productos como en el catálogo: foto 4:5, nombre, material y precio, y debajo Editar, Ocultar/Mostrar y Eliminar. */
+.admin-catalog-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px 20px; margin:0; padding:0; list-style:none; }
+.admin-catalog-card { display:flex; flex-direction:column; min-width:0; }
+.admin-catalog-photo { position:relative; display:block; width:100%; aspect-ratio:4 / 5; padding:0; overflow:hidden; border:0; border-radius:6px; background:#ece7df; cursor:pointer; }
+.admin-catalog-photo > :is(img, .product-image-placeholder) { width:100%; height:100%; object-fit:cover; transition:opacity 160ms ease; }
+.admin-catalog-card.is-hidden .admin-catalog-photo > img { opacity:.5; }
+.admin-catalog-card.is-placeholder .admin-catalog-photo { cursor:default; background:var(--color-forest-50); }
+.admin-catalog-badges { position:absolute; top:8px; left:8px; display:flex; flex-wrap:wrap; gap:6px; }
+.admin-catalog-badges .admin-status { flex:none; white-space:nowrap; }
+.admin-page .admin-status.is-hidden { background:var(--color-forest-900); color:var(--color-ivory-soft); }
+.admin-catalog-info { flex:1; display:grid; align-content:start; gap:2px; padding-top:4px; }
+.admin-page .admin-catalog-name { justify-self:start; max-width:100%; min-height:48px; padding:0; border:0; background:none; text-align:left; font-family:var(--font-display); font-size:22px; line-height:1.15; color:var(--color-ink); overflow-wrap:anywhere; cursor:pointer; }
+.admin-catalog-meta { font-size:13px; color:var(--color-ink-muted); }
+.admin-catalog-card[data-material='oro-18k'] .admin-catalog-meta { color:var(--color-gold-800); }
+.admin-catalog-card[data-material='laminado'] .admin-catalog-meta { color:var(--color-forest-700); }
+.admin-catalog-price { font-size:15px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--color-ink); }
+.admin-catalog-actions { display:flex; gap:8px; margin-top:12px; }
+.admin-catalog-actions .admin-row-button { flex:1; justify-content:center; min-height:48px; }
+.admin-catalog-actions .admin-delete { margin-left:auto; }
+.admin-catalog-actions button:active:not(:disabled) { transform:scale(.97); }
+.admin-catalog-actions button { transition:transform 120ms ease, background-color 120ms ease; }
+@media (hover:hover) and (pointer:fine) {
+  .admin-catalog-photo:hover > img { opacity:.88; }
+  .admin-catalog-card.is-hidden .admin-catalog-photo:hover > img { opacity:.6; }
+  .admin-catalog-name:hover { text-decoration:underline; text-underline-offset:4px; }
+}
+@media (max-width:1023px) { .admin-catalog-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 16px; } }
+@media (max-width:640px) {
+  .admin-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 12px; }
+  .admin-page .admin-catalog-name { font-size:19px; }
+  /* Two columns on a phone: Editar shows its word only, every button stays 48 px. */
+  .admin-catalog-actions .admin-row-button { padding:0 6px; }
+  .admin-catalog-actions .admin-row-button svg { display:none; }
+  .admin-catalog-actions .admin-delete { margin-left:0; }
+}
+@media (max-width:380px) {
+  /* Narrow phones: three 48 px buttons do not fit side by side, so Editar takes its own row. */
+  .admin-catalog-actions { flex-wrap:wrap; }
+  .admin-catalog-actions .admin-row-button { flex:1 0 100%; }
+  .admin-catalog-actions .admin-icon-button { flex:1; }
+}
+@media (prefers-reduced-motion:reduce) { .admin-catalog-actions button:active:not(:disabled) { transform:none; } }

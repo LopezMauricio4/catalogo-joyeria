@@ -93,17 +93,21 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
         <button type="button" className="admin-icon-button" aria-label="Actualizar lista de productos" title="Actualizar lista" disabled={loading || busy} onClick={reload}><RefreshCw size={18} aria-hidden="true" /></button>
       </div>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar la lista de productos. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={reload}>Reintentar</button></div>
-        : loading ? <div className="admin-product-list" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => <div key={index} className="admin-product-row is-placeholder" />)}</div>
-        : filtered.length ? <ul className="admin-product-list">{filtered.map(product => <li key={product.id} className="admin-product-row">
-          <button type="button" className="admin-product-identity" disabled={busy} onClick={() => edit(product)} aria-label={`Editar ${product.name}`}>
-            <span className="admin-product-thumb"><ProductImage src={product.image} alt="" /></span>
-            <span className="admin-product-text"><strong>{product.name}</strong><span>{materialLabels[product.material] || product.material} · {categories.find(item => item.key === product.category)?.label || product.category}</span></span>
+        : loading ? <div className="admin-catalog-grid" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <div key={index} className="admin-catalog-card is-placeholder"><span className="admin-catalog-photo" /></div>)}</div>
+        : filtered.length ? <ul className="admin-catalog-grid">{filtered.map(product => <li key={product.id} className={`admin-catalog-card${product.visible ? '' : ' is-hidden'}`} data-material={product.material}>
+          {/* The photo opens the editor too; the name button is the one keyboard and screen readers use. */}
+          <button type="button" className="admin-catalog-photo" tabIndex={-1} aria-hidden="true" disabled={busy} onClick={() => edit(product)}>
+            <ProductImage src={product.image} alt="" sizes="(max-width: 767px) 48vw, (max-width: 1023px) 32vw, 300px" />
+            {(!product.visible || product.featured) && <span className="admin-catalog-badges">{!product.visible && <span className="admin-status is-hidden">Oculto</span>}{product.featured && <span className="admin-status is-featured">Destacado</span>}</span>}
           </button>
-          <p className="admin-product-price">{formatPrice(product.price)}</p>
-          <p className="admin-product-flags"><span className={`admin-status ${product.visible ? '' : 'is-hidden'}`}>{product.visible ? 'Visible' : 'Oculto'}</span>{product.featured && <span className="admin-status is-featured">Destacado</span>}</p>
-          <div className="admin-product-actions">
-            <button type="button" className="admin-row-button" disabled={busy} onClick={() => edit(product)}><Pencil size={16} aria-hidden="true" />Editar</button>
-            <button type="button" className="admin-row-button" disabled={busy} onClick={() => toggleVisibility(product)} aria-label={`${product.visible ? 'Ocultar' : 'Mostrar'} ${product.name}`}>{product.visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{product.visible ? 'Ocultar' : 'Mostrar'}</button>
+          <div className="admin-catalog-info">
+            <button type="button" className="admin-catalog-name" disabled={busy} onClick={() => edit(product)} aria-label={`Editar ${product.name}`}>{product.name}</button>
+            <p className="admin-catalog-meta">{materialLabels[product.material] || product.material} · {categories.find(item => item.key === product.category)?.label || product.category}</p>
+            <p className="admin-catalog-price">{formatPrice(product.price)}</p>
+          </div>
+          <div className="admin-catalog-actions">
+            <button type="button" className="admin-row-button" disabled={busy} onClick={() => edit(product)} aria-label={`Editar ${product.name}`}><Pencil size={16} aria-hidden="true" /><span>Editar</span></button>
+            <button type="button" className="admin-icon-button" disabled={busy} onClick={() => toggleVisibility(product)} aria-label={`${product.visible ? 'Ocultar' : 'Mostrar'} ${product.name}`} title={product.visible ? 'Ocultar del catálogo' : 'Mostrar en el catálogo'}>{product.visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button>
             <button type="button" className="admin-icon-button admin-delete" disabled={busy} onClick={() => setPendingDelete(product)} aria-label={`Eliminar ${product.name}`} title="Eliminar"><Trash2 size={18} aria-hidden="true" /></button>
           </div>
         </li>)}</ul>
