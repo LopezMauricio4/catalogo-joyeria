@@ -960,7 +960,7 @@ p {
   .admin-form-compact .inventory-field > :is(input,select,textarea) { font-size:16px; }
   .sales-form.admin-form-compact .inventory-fields-three > label:last-child { grid-column:1 / -1; }
   .sales-form.admin-form-compact .sale-article-picker { grid-template-columns:minmax(0,1fr) auto; }
-  .sales-form.admin-form-compact .sale-article-picker > label:first-child { grid-column:1 / -1; }
+  .sales-form.admin-form-compact .sale-article-picker > :first-child { grid-column:1 / -1; }
   .sales-form.admin-form-compact .sale-article-picker > button { min-height:40px; padding:8px 12px; }
   .admin-form-compact .inventory-form-actions { flex-direction:row; }
   .admin-form-compact .inventory-form-actions > button { width:auto; flex:1 1 130px; white-space:normal; padding:10px; }

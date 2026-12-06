@@ -45,9 +45,9 @@ export default function InventoryMovementForm({ item, initialType, onSave, onClo
         </div>
         {overStock && <p role="alert" className="product-editor-error">Solo puedes retirar hasta {quantityFormat.format(stock)} {unit}.</p>}
         <label className="inventory-field">Motivo<select value={type} onChange={event => setType(event.target.value)}>{adding ? <><option value="PURCHASE">Compra / entrada</option><option value="RETURN">Devolución</option></> : <><option value="CONSUMPTION">Uso de insumos</option><option value="ADJUSTMENT">Corrección de existencias</option></>}</select></label>
-        <label className="inventory-field">Nota (opcional)<textarea rows="2" value={note} onChange={event => setNote(event.target.value)} placeholder="Ej. Compra al proveedor o insumos usados" /></label>
+        <label className="inventory-field"><span>Nota <span className="admin-optional">(opcional)</span></span><textarea rows="2" value={note} onChange={event => setNote(event.target.value)} placeholder="Ej. Compra al proveedor o insumos usados" /></label>
         {error && <p role="alert" className="product-editor-error">{error}</p>}
-        <div className="inventory-movement-actions"><button type="button" className="shop-button" onClick={close}>Cancelar</button><button className="luxury-btn luxury-btn-primary" disabled={!validAmount || overStock}>{busy ? <><Loader2 size={16} className="animate-spin" />Guardando…</> : adding ? 'Agregar existencias' : 'Retirar existencias'}</button></div>
+        <div className="inventory-movement-actions"><button type="button" className="shop-button shop-button-secondary" onClick={close}>Cancelar</button><button type="submit" className="luxury-btn luxury-btn-primary" disabled={!validAmount || overStock}>{busy ? <><Loader2 size={16} className="animate-spin" />Guardando…</> : adding ? 'Agregar existencias' : 'Retirar existencias'}</button></div>
       </fieldset>
     </form>
   </BottomSheet>;

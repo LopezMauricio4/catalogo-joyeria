@@ -8,6 +8,8 @@ import InventoryCard from '../components/InventoryCard';
 import InventoryMovementForm from '../components/InventoryMovementForm';
 import AdminFormSections from '../components/AdminFormSections';
 import AdminNavigation from '../components/AdminNavigation';
+import FieldError from '../components/FieldError';
+import { fieldProps, focusFirstError } from '../utils/fieldErrors';
 import InventoryHistory from '../components/InventoryHistory';
 import { inventoryName } from '../utils/inventoryName';
 import { normalizeText } from '../utils/catalog';
@@ -23,14 +25,31 @@ const materialLabels = { oro: 'Oro', 'oro laminado': 'Oro laminado' };
 const categoryLabel = value => value ? value.charAt(0).toLocaleUpperCase('es') + value.slice(1) : value;
 const emptyForm = { name: '', category: 'balines', material: 'oro laminado', size: '', lengthCm: '', thicknessMm: '', weightGrams: '', unit: 'unidad', stock: '0', minStock: '0', active: true, unitCost: '0', salePrice: '0' };
 
+// Campos numéricos del insumo: [nombre, mensaje si no es un número válido, exige mayor que cero].
+const numberRules = [
+  ['lengthCm', 'La longitud debe ser mayor que cero.', true], ['thicknessMm', 'El grosor debe ser mayor que cero.', true],
+  ['weightGrams', 'El peso debe ser mayor que cero.', true], ['stock', 'Las existencias no pueden ser negativas.'],
+  ['minStock', 'El stock mínimo no puede ser negativo.'], ['unitCost', 'El costo no puede ser negativo.'], ['salePrice', 'El precio no puede ser negativo.'],
+];
+
 function ItemForm({ item, onSaved, onCancel, onMovement }) {
   const { showToast } = useToast();
-  const [form, setForm] = useState(item ? { ...emptyForm, ...item } : emptyForm);
+  const [initialForm] = useState(() => item ? { ...emptyForm, ...item } : emptyForm);
+  const [form, setForm] = useState(initialForm);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const lock = useRef(false);
+  const formRef = useRef(null);
+  const fileRef = useRef(null);
   const isBalin = form.category === 'balines' && form.material === 'oro laminado';
   const isTopo = form.category === 'topos' && form.material === 'oro laminado';
   const isLong = ['cadenas', 'pulseras'].includes(form.category);
+  const unitName = unitNames[form.unit] || form.unit;
+  const dirty = Boolean(file) || JSON.stringify(form) !== JSON.stringify(initialForm);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const update = event => {
     const { name, value, type, checked } = event.target;
     setForm(current => {
@@ -41,29 +60,55 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
       }
       return next;
     });
+    setErrors(current => (current[name] ? { ...current, [name]: '' } : current));
   };
+  const validate = () => {
+    const next = {};
+    if (!String(form.name ?? '').trim()) next.name = 'Escribe el nombre del insumo.';
+    if ((isBalin || isTopo) && !String(form.size ?? '').trim()) next.size = 'Elige el tamaño.';
+    numberRules.forEach(([name, message, positive]) => {
+      const raw = form[name];
+      if (raw === '' || raw === null || raw === undefined) {
+        if (['stock', 'minStock', 'unitCost', 'salePrice'].includes(name) && (name !== 'stock' || !item)) next[name] = 'Escribe una cantidad (puede ser 0).';
+        return;
+      }
+      const value = Number(raw);
+      if (!Number.isFinite(value) || (positive ? value <= 0 : value < 0)) next[name] = message;
+    });
+    if (item) delete next.stock;
+    return next;
+  };
+  const cancel = () => { if (busy) return; if (!dirty || window.confirm('¿Descartar los cambios del insumo? Se perderá lo que escribiste.')) onCancel(); };
   const submit = async event => {
-    event.preventDefault(); setBusy(true);
+    event.preventDefault(); if (lock.current) return;
+    setFormError('');
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) { focusFirstError(formRef.current, nextErrors); return; }
+    lock.current = true; setBusy(true);
     try {
       const data = new FormData();
       ['name', 'category', 'material', 'size', 'lengthCm', 'thicknessMm', 'weightGrams', 'unit', ...(!item ? ['stock'] : []), 'minStock', 'active', 'unitCost', 'salePrice'].forEach(key => data.append(key, form[key] ?? ''));
       if (file) data.append('imagenes', file);
       const saved = item ? await updateInventoryItem(item.id, data) : await createInventoryItem(data);
       showToast(item ? 'Artículo actualizado' : 'Artículo creado', 'success'); onSaved(saved);
-    } catch (error) { showToast(error.message, 'error'); } finally { setBusy(false); }
+    } catch (error) { setFormError(error.message || 'No se pudo guardar el artículo. Intenta nuevamente.'); showToast(error.message, 'error'); }
+    finally { lock.current = false; setBusy(false); }
   };
-  return <><form className="inventory-form admin-form-compact" onSubmit={submit}>
+  const numberField = (name, label, { help, ...props } = {}, helpId) => <label className="inventory-field"><span>{label}</span><input type="number" inputMode="decimal" min="0" name={name} value={form[name] ?? ''} onChange={update} {...props} {...fieldProps(errors, name, helpId)} />{help}<FieldError id={`${name}-error`} message={errors[name]} /></label>;
+  return <><form ref={formRef} className="inventory-form admin-form-compact" onSubmit={submit} noValidate>
     <div className="inventory-form-header"><div><h2>{item ? item.name : 'Agregar insumo'}</h2></div></div>
+    <fieldset disabled={busy} className="inventory-form-fields">
     <AdminFormSections labels={["Datos y variantes", "Existencias y precios", "Foto"]}>
     <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
-      <label className="inventory-field"><span>Nombre <b>*</b></span><input required name="name" value={form.name} onChange={update} placeholder="Balín" /></label>
+      <label className="inventory-field"><span>Nombre</span><input required name="name" value={form.name} onChange={update} maxLength={150} autoComplete="off" placeholder="Ej. Balín" {...fieldProps(errors, 'name')} /><FieldError id="name-error" message={errors.name} /></label>
       <label className="inventory-field"><span>Categoría</span><select name="category" value={form.category} onChange={update}>{categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}</select></label>
       <label className="inventory-field"><span>Material</span><select name="material" value={form.material} onChange={update}>{materials.map(value => <option key={value} value={value}>{materialLabels[value]}</option>)}</select></label>
-            {isBalin ? <label className="inventory-field"><span>Tamaño (mm) *</span><select required name="size" value={String(form.size ?? '').replace(/^#\s*/, '').replace(/\s*mm$/i, '')} onChange={update}><option value="">Seleccionar</option>{[3, 4, 5, 6, 7, 8].map(size => <option key={size} value={size}>{size} mm</option>)}</select></label>
-        : isTopo ? <label className="inventory-field"><span>Tamaño *</span><select required name="size" value={String(form.size ?? '').toLowerCase()} onChange={update}><option value="">Seleccionar</option>{['pequeño', 'mediano', 'grande'].map(size => <option key={size} value={size}>{size}</option>)}</select></label>
-        : !isLong && <label className="inventory-field"><span>Tamaño o referencia</span><input name="size" value={form.size ?? ''} onChange={update} /></label>}
-      {isLong && <><label className="inventory-field"><span>Longitud (cm)</span><input type="number" min="0.001" step="0.001" name="lengthCm" value={form.lengthCm ?? ''} onChange={update} /></label><label className="inventory-field"><span>Grosor (mm)</span><input type="number" min="0.001" step="0.001" name="thicknessMm" value={form.thicknessMm ?? ''} onChange={update} /></label></>}
-      {form.material === 'oro' && <label className="inventory-field"><span>Peso (g, opcional)</span><input type="number" min="0.001" step="0.001" name="weightGrams" value={form.weightGrams ?? ''} onChange={update} /></label>}
+            {isBalin ? <label className="inventory-field"><span>Tamaño (mm)</span><select required name="size" value={String(form.size ?? '').replace(/^#\s*/, '').replace(/\s*mm$/i, '')} onChange={update} {...fieldProps(errors, 'size')}><option value="">Seleccionar</option>{[3, 4, 5, 6, 7, 8].map(size => <option key={size} value={size}>{size} mm</option>)}</select><FieldError id="size-error" message={errors.size} /></label>
+        : isTopo ? <label className="inventory-field"><span>Tamaño</span><select required name="size" value={String(form.size ?? '').toLowerCase()} onChange={update} {...fieldProps(errors, 'size')}><option value="">Seleccionar</option>{['pequeño', 'mediano', 'grande'].map(size => <option key={size} value={size}>{size}</option>)}</select><FieldError id="size-error" message={errors.size} /></label>
+        : !isLong && <label className="inventory-field"><span>Tamaño o referencia <span className="admin-optional">(opcional)</span></span><input name="size" value={form.size ?? ''} onChange={update} autoComplete="off" /></label>}
+      {isLong && <>{numberField('lengthCm', <>Longitud (cm) <span className="admin-optional">(opcional)</span></>, { min: '0.001', step: '0.001' })}{numberField('thicknessMm', <>Grosor (mm) <span className="admin-optional">(opcional)</span></>, { min: '0.001', step: '0.001' })}</>}
+      {form.material === 'oro' && numberField('weightGrams', <>Peso (g) <span className="admin-optional">(opcional)</span></>, { min: '0.001', step: '0.001' })}
     </div></div>
     <div className="inventory-form-section">
     {item && <div className="inventory-stock-line">
@@ -71,16 +116,20 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
       <div><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => onMovement(item, 'PURCHASE')}><ArrowUp size={16} aria-hidden="true" />Agregar</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => onMovement(item, 'CONSUMPTION')}><ArrowDown size={16} aria-hidden="true" />Retirar</button></div>
     </div>}
     <div className="inventory-fields inventory-fields-three">
-      {!item && <label className="inventory-field"><span>Stock inicial</span><input type="number" min="0" step="0.001" inputMode="decimal" name="stock" value={form.stock} onChange={update} /></label>}
-      <label className="inventory-field"><span>Stock mínimo <small>{form.unit}</small></span><input type="number" min="0" step="0.001" inputMode="decimal" name="minStock" value={form.minStock} onChange={update} aria-describedby="inventory-min-help" /><em id="inventory-min-help" className="inventory-field-help">Al llegar a esta cantidad se marca «Stock bajo». Con 0 solo avisa cuando se agota.</em></label>
-      <label className="inventory-field"><span>Costo unitario <small>COP</small></span><input type="number" min="0" step="0.01" name="unitCost" value={form.unitCost} onChange={update} /></label>
-      <label className="inventory-field"><span>Precio de venta <small>COP</small></span><input type="number" min="0" step="0.01" name="salePrice" value={form.salePrice} onChange={update} /></label>
+      {!item && numberField('stock', <>Stock inicial <small>{unitName}</small></>, { step: '0.001' })}
+      {numberField('minStock', <>Stock mínimo <small>{unitName}</small></>, { step: '0.001', help: <em id="inventory-min-help" className="inventory-field-help">Al llegar a esta cantidad se marca «Stock bajo». Con 0 solo avisa cuando se agota.</em> }, 'inventory-min-help')}
+      {numberField('unitCost', <>Costo unitario <small>COP</small></>, { step: '0.01' })}
+      {numberField('salePrice', <>Precio de venta <small>COP</small></>, { step: '0.01' })}
     </div>
     <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} aria-describedby="inventory-active-help" /><span><strong>Artículo activo</strong><em id="inventory-active-help">{form.active !== false ? 'Aparece al registrar ventas y en las alertas de stock.' : 'Inactivo: no aparece al registrar ventas ni en las alertas. Sus datos e historial se conservan.'}</em></span></label>
     </div>
-    <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía</span><input className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>{item?.image && !file && <ProductImage src={item.image} alt={item.name} className="inventory-current-image" />}</div>
+    <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía <span className="admin-optional">(opcional)</span></span><input ref={fileRef} className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
+      {preview ? <div className="inventory-photo-preview"><img src={preview} alt="Foto nueva seleccionada" className="inventory-current-image" /><button type="button" className="admin-text-link" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ''; }}>Quitar foto nueva</button></div>
+        : item?.image && <ProductImage src={item.image} alt={item.name} className="inventory-current-image" />}</div>
     </AdminFormSections>
-    <div className="inventory-form-actions"><button className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={onCancel}>Cancelar</button></div>
+    </fieldset>
+    {formError && <p role="alert" className="product-editor-error mt-4">{formError}</p>}
+    <div className="inventory-form-actions"><button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div>
   </form>
   {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
   </>;
