@@ -14,6 +14,7 @@ import useCart from './hooks/useCart';
 const Catalog = lazy(() => import('./pages/Catalog'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const NewPasswordPage = lazy(() => import('./pages/NewPasswordPage'));
 const Cart = lazy(() => import('./pages/Cart'));
 const GuaranteesPage = lazy(() => import('./pages/GuaranteesPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
@@ -160,6 +161,7 @@ function App() {
               <Route path="/politica-de-datos" element={<PrivacyPage />} />
               <Route path="/terminos-y-condiciones" element={<TermsPage />} />
               <Route path="/auth" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : <AuthPage onLogin={setUser} user={user} />} />
+              <Route path="/auth/nueva-contrasena" element={authLoading ? <p className="p-8" role="status">Comprobando enlace…</p> : <NewPasswordPage user={user} />} />
               <Route path="/admin/productos" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? (
                 <AdminProductsPage onSaveProduct={handleSaveProduct} onDeleteProduct={handleDeleteProduct} onVisibilityChange={handleVisibility} />
               ) : <Navigate to="/auth" replace />} />
