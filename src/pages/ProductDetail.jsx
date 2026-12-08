@@ -1,10 +1,10 @@
 import { WhatsAppIcon } from '../components/SocialIcon';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, ShieldCheck, ShoppingCart, ZoomIn } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ShieldCheck, ShoppingCart, ZoomIn } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import JewelryCard from '../components/JewelryCard';
 import ProductImage from '../components/ProductImage';
-import Modal from '../components/Modal';
+import PhotoViewer from '../components/PhotoViewer';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { formatPrice, materialNames, productReference, relatedPieces } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
@@ -24,10 +24,12 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const composition = disclosure.composition && !sameAsMaterial(disclosure.composition) ? disclosure.composition : '';
   const [selected, setSelected] = useState(0);
   const [zoom, setZoom] = useState(false);
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
-  const detailsId = useId();
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [descriptionClamped, setDescriptionClamped] = useState(false);
+  const descriptionRef = useRef(null);
   const descriptionId = useId();
-  const extraDetailsId = useId();
+  // On a computer the piece's details start open; on a phone they wait for a tap.
+  const [wideScreen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
   const purchaseRef = useRef(null);
   const [showMobilePurchase, setShowMobilePurchase] = useState(false);
   const touch = useRef(null);
@@ -41,6 +43,16 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const categoryUrl = `/catalogo?${new URLSearchParams({ material: product.material, categoria: product.category })}`;
   const description = product.description?.trim();
   const meaningfulDescription = description && description.toLocaleLowerCase('es') !== (materialNames[product.material] || '').toLocaleLowerCase('es');
+  // "Ver más" only appears when the description is really cut (three lines on phones).
+  useLayoutEffect(() => {
+    const text = descriptionRef.current;
+    if (!text) return;
+    const measure = () => { if (!text.classList.contains('is-expanded')) setDescriptionClamped(text.scrollHeight > text.clientHeight + 1); };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [description]);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setShowMobilePurchase(!entry.isIntersecting));
     if (purchaseRef.current) observer.observe(purchaseRef.current);
@@ -60,32 +72,33 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
           touch.current = null;
         }}>
-          <button type="button" className="product-zoom-trigger" onClick={() => setZoom(true)} aria-label={`Ampliar imagen de ${product.name}`}><ProductImage src={images[index]} alt={product.name} eager sizes="(max-width: 767px) 100vw, (max-width: 1440px) 50vw, 680px" /><span className="product-zoom-hint" aria-hidden="true"><ZoomIn size={20} /></span></button>
+          <button type="button" className="product-zoom-trigger" onClick={() => setZoom(true)} aria-label={`Ampliar imagen de ${product.name}`}><ProductImage src={images[index]} alt={product.name} eager sizes="(max-width: 767px) 100vw, (max-width: 1440px) 50vw, 680px" /><span className="product-zoom-hint" aria-hidden="true"><ZoomIn size={16} /></span></button>
 
         </div>
         {images.length > 1 && <div className="product-gallery-thumbnails" role="group" aria-label="Imágenes de la pieza">{images.map((image, position) => <button key={image} type="button" aria-label={`Ver imagen ${position + 1} de ${images.length}`} aria-pressed={index === position} onClick={() => setSelected(position)}><ProductImage src={image} alt={`${product.name}, vista ${position + 1}`} sizes="80px" /></button>)}</div>}
         <span className="sr-only" aria-live="polite">Imagen {index + 1} de {images.length || 1}</span>
       </div>
-      <div className={`product-story${detailsExpanded ? ' is-details-expanded' : ''}`}><h1>{product.name}</h1><div className="product-price-row"><p className="product-price">{formatPrice(product.price)}{product.price > 0 && <span> COP</span>}</p><p className="shop-eyebrow product-material-label" data-material={product.material}>{materialNames[product.material] || product.material}</p></div>
-        {/* What the piece is and how to buy it come first; warranty, shipping and details follow. */}
-        {meaningfulDescription && <div id={descriptionId} className="product-description-block"><p className="product-description">{description}</p></div>}
-        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito.</p><span>No necesitas crear una cuenta.</span></div>
-        <div id={detailsId} className="product-information">
-        <section className="product-warranty" aria-label="Garantía de la prenda">
-          <h2><ShieldCheck size={16} aria-hidden="true" />Garantía</h2>
-          <p>{product.material === 'oro-18k' ? 'Garantía de por vida en el material.' : 'Garantía de 1 año por cambio de tonalidad.'}</p>
-        </section>
-        {(composition || hasMeasurements) && <dl className="product-disclosure">{composition && <div><dt>Composición</dt><dd>{composition}</dd></div>}{hasMeasurements && <div><dt>Medidas y tallas</dt><dd>{disclosure.measurements || 'Solicita las medidas de esta pieza antes de confirmar tu compra.'}</dd></div>}</dl>}
-        <p className="product-legal-note">El envío se informa por separado y se acuerda el total antes de confirmar la compra por WhatsApp.</p>
-        </div>
-        <div className="product-detail-links">
-        <p className="product-legal-links product-warranty-link"><span>Conoce más en</span> <Link to="/garantias-y-cambios">Garantías y cambios</Link></p>
-        <button type="button" className="product-description-toggle" aria-expanded={detailsExpanded} aria-controls={[meaningfulDescription && descriptionId, detailsId, extraDetailsId].filter(Boolean).join(' ')} onClick={() => setDetailsExpanded(value => !value)}>{detailsExpanded ? 'Ver menos' : 'Ver más detalles'}</button>
-        </div>
-        <div id={extraDetailsId} className="product-extra-details">
-        {features.length > 0 && <details className="product-details" open><summary>Detalles que la hacen especial</summary><ul>{features.map((feature, position) => <li key={`${feature}-${position}`}><Check size={16} /><span>{feature}</span></li>)}</ul></details>}
-        <details className="product-details"><summary>¿Cómo comprar tu joya?</summary><ol><li>Elige «Consultar por WhatsApp» para consultar esta pieza o agrega varias al carrito.</li><li>Confirmamos contigo disponibilidad, medidas y opciones de entrega.</li><li>Acordamos los detalles de pago y envío directamente contigo.</li></ol></details>
-        <p className="product-reference">Referencia: {productReference(product.id)}</p>
+      <div className="product-story"><h1>{product.name}</h1><div className="product-price-row"><p className="product-price">{formatPrice(product.price)}{product.price > 0 && <span> COP</span>}</p><p className="shop-eyebrow product-material-label" data-material={product.material}>{materialNames[product.material] || product.material}</p></div>
+        {/* Description with its own "Ver más", then how to buy, the warranty in one line, and the rest in sections that open one by one. */}
+        {meaningfulDescription && <div className="product-description-block">
+          <p ref={descriptionRef} id={descriptionId} className={`product-description${descriptionOpen ? ' is-expanded' : ''}`}>{description}</p>
+          {descriptionClamped && <button type="button" className="product-description-toggle" aria-expanded={descriptionOpen} aria-controls={descriptionId} onClick={() => setDescriptionOpen(value => !value)}>{descriptionOpen ? 'Ver menos' : 'Ver más'}</button>}
+        </div>}
+        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito. No necesitas crear una cuenta.</p></div>
+        <p className="product-warranty"><ShieldCheck size={18} aria-hidden="true" /><span><strong>Garantía</strong> {product.material === 'oro-18k' ? 'de por vida en el material.' : 'de 1 año por cambio de tonalidad.'}</span></p>
+        <div className="product-sections">
+          {(features.length > 0 || composition || hasMeasurements) && <details className="product-details" open={wideScreen}><summary>Detalles de la pieza</summary>
+            {features.length > 0 && <ul>{features.map((feature, position) => <li key={`${feature}-${position}`}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>}
+            {(composition || hasMeasurements) && <dl className="product-disclosure">{composition && <div><dt>Composición</dt><dd>{composition}</dd></div>}{hasMeasurements && <div><dt>Medidas y tallas</dt><dd>{disclosure.measurements || 'Solicita las medidas de esta pieza antes de confirmar tu compra.'}</dd></div>}</dl>}
+          </details>}
+          <details className="product-details"><summary>Envío y cambios</summary>
+            <div className="product-details-body">
+              <p>El envío se informa por separado y se acuerda el total antes de confirmar la compra por WhatsApp.</p>
+              <p><Link to="/garantias-y-cambios">Ver garantías y cambios</Link></p>
+            </div>
+          </details>
+          <details className="product-details"><summary>¿Cómo comprar tu joya?</summary><ol><li>Elige «Consultar por WhatsApp» para consultar esta pieza o agrega varias al carrito.</li><li>Confirmamos contigo disponibilidad, medidas y opciones de entrega.</li><li>Acordamos los detalles de pago y envío directamente contigo.</li></ol></details>
+          <p className="product-reference">Referencia: {productReference(product.id)}</p>
         </div>
       </div>
     </section>
@@ -101,7 +114,7 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
         </div>
       </section>
     )}
-    <Modal open={zoom} onClose={() => setZoom(false)} title={product.name} className="product-zoom-dialog"><ProductImage src={images[index]} alt={`${product.name}, imagen ampliada`} eager />{images.length > 1 && <div className="product-zoom-navigation"><button type="button" className="shop-icon-button" onClick={() => move(-1)} aria-label="Imagen ampliada anterior"><ChevronLeft /></button><span aria-live="polite">{index + 1} / {images.length}</span><button type="button" className="shop-icon-button" onClick={() => move(1)} aria-label="Imagen ampliada siguiente"><ChevronRight /></button></div>}</Modal>
+    <PhotoViewer open={zoom} images={images} index={index} onMove={move} onClose={() => setZoom(false)} alt={product.name} />
   </div>;
 }
 

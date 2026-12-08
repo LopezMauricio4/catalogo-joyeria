@@ -169,14 +169,9 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 .product-page[data-material='laminado'] .product-breadcrumb { color: var(--color-forest-100); }
 .product-page[data-material='laminado'] .product-breadcrumb [aria-current] { color: var(--color-ivory); }
 .product-page[data-material='laminado'] .product-price { color: var(--color-ivory); }
-.product-page[data-material='laminado'] :is(.product-disclosure dt, .product-legal-note, .product-legal-links, .product-warranty h2, .product-purchase > span) { color: var(--color-forest-200); }
-.product-page[data-material='laminado'] :is(.product-details li, .product-reference) { color: var(--color-forest-100); }
-.product-page[data-material='laminado'] :is(.product-description-toggle, .shop-text-link) { color: var(--color-ivory); }
-.product-page[data-material='laminado'] .product-warranty-link a {
-  border-color: var(--color-forest-300);
-  background: rgb(247 243 238 / .06);
-  color: var(--color-ivory);
-}
+.product-page[data-material='laminado'] :is(.product-disclosure dt, .product-warranty svg) { color: var(--color-forest-200); }
+.product-page[data-material='laminado'] :is(.product-details li, .product-details-body, .product-reference) { color: var(--color-forest-100); }
+.product-page[data-material='laminado'] :is(.product-description-toggle, .shop-text-link, .product-details-body a, .product-warranty strong) { color: var(--color-ivory); }
 
 /* Botones: el principal pasa a marfil para destacar sobre el verde. */
 .product-page[data-material='laminado'] .shop-button:not(.shop-dialog *) {
@@ -202,7 +197,7 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 }
 .product-page[data-material='laminado'] .product-quick-purchase span { color: var(--color-forest-100); }
 .product-page[data-material='laminado'] .product-quick-purchase strong { color: var(--color-ivory); }
-.product-page[data-material='laminado'] :is(.product-description, .product-warranty p, .product-purchase p, .product-disclosure dd) { color: var(--color-forest-50); }
+.product-page[data-material='laminado'] :is(.product-description, .product-warranty, .product-purchase p, .product-disclosure dd) { color: var(--color-forest-50); }
 
 /* El panel de Filtros vive dentro de la página: conserva su texto oscuro sobre el vidrio claro. */
 .catalog-page[data-material] .filter-sheet { color: var(--color-ink); }
