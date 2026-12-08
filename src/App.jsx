@@ -4,11 +4,13 @@ import { decodeProductCode } from './utils/whatsappGenerator';
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
+import CartDrawer from './components/CartDrawer';
 import Home from "./pages/Home";
 import { createProduct, updateProduct, deleteProduct, fetchProducts, setProductVisibility } from "./services/productApi";
 import { mapSupabaseUser, signOut } from "./services/authApi";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { useToast } from "./hooks/useToast";
+import { rememberCatalog } from './utils/lastCatalog';
 import useCart from './hooks/useCart';
 
 const Catalog = lazy(() => import('./pages/Catalog'));
@@ -45,13 +47,15 @@ function RouteScroll() {
     const url = pathname + search;
     const initialRender = previousPath.current === null;
     if (!initialRender) {
-      const returningToCatalog = pathname === '/catalogo' && previousPath.current.startsWith('/producto/');
+      // Back from a piece or from the cart: the catalogue opens where the visitor left it.
+      const returningToCatalog = pathname === '/catalogo' && (previousPath.current.startsWith('/producto/') || previousPath.current === '/carrito');
       const top = positions.current.get(key) ?? (returningToCatalog
         ? catalogPositions.current.get(url)
         : previousPath.current === pathname ? window.scrollY : 0) ?? 0;
       window.scrollTo({ top, behavior: 'instant' });
     }
     previousPath.current = pathname;
+    if (pathname === '/catalogo') rememberCatalog(url);
     const remember = () => {
       const top = window.scrollY;
       positions.current.set(key, top);
@@ -174,6 +178,7 @@ function App() {
         </main>
         <Footer />
         {!authLoading && user.role !== "admin" && <FloatingWhatsApp />}
+        <CartDrawer cart={cart} products={products} isLoading={isLoadingProducts} error={productsError} refreshProducts={refreshProducts} />
       </div>
     </Router>
   );

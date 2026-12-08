@@ -204,3 +204,9 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 .catalog-page[data-material='laminado'] .catalog-mini-material { border-color: var(--color-forest-300); }
 .catalog-page[data-material='laminado'] .catalog-mini-material button { color: var(--color-forest-100); }
 .catalog-page[data-material='laminado'] .catalog-mini-material button[aria-pressed='true'] { background: var(--color-ivory); color: var(--color-forest-900); }
+
+/* Selector de material grande (texto con trazo dorado) */
+:is(.catalog-page, .product-page)[data-material] .catalog-intro-picker .catalog-materials.material-segmented { border: 0; background: none; }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-intro-picker .catalog-materials.material-segmented button[data-material] { color: var(--color-forest-200); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-intro-picker .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--color-ivory); }
+:is(.catalog-page, .product-page)[data-material='laminado'] .catalog-intro-picker .material-segmented-indicator { background: var(--color-gold-300); box-shadow: none; }

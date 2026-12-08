@@ -1097,8 +1097,8 @@ p {
 .catalog-page .catalog-materials button[data-material='oro-18k'][aria-pressed='true'] { color:#795d22; }
 .catalog-page .catalog-materials button[data-material]:hover { filter:none; color:var(--color-forest-900); }
 @media(max-width:767px) {
-  .catalog-material-intro.catalog-intro { gap:14px; padding-block:18px; }
-  .catalog-material-intro h1 { font-size:32px; line-height:1.1; }
+  .catalog-material-intro.catalog-intro { gap:8px; padding-block:10px 4px; }
+  .catalog-material-intro h1 { font-size:32px; line-height:1.1; margin-top:0; }
   .catalog-page .catalog-material-filter { display:flex; justify-content:center; width:100%; }
   .catalog-page .catalog-materials button[data-material] { padding-inline:13px; }
 }
@@ -1386,7 +1386,7 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .catalog-material-intro.catalog-intro { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:32px; }
   .catalog-material-intro .catalog-material-filter { width:auto; flex-shrink:0; }
 }
-@media(max-width:767px) { .catalog-material-note { margin-top:4px; font-size:14px; } }
+@media(max-width:767px) { .catalog-material-note { margin-top:2px; font-size:14px; } }
 
 /* Inicio: cada colección muestra sus tipos de joya con la cantidad real de ese material. */
 .home-material-card-copy h3 a { text-decoration:none; }
@@ -1494,3 +1494,60 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
 .auth-eye-button:hover { color:var(--color-ink-soft); }
 .relative:has(> .auth-eye-button) { margin-top:8px; }
 .relative:has(> .auth-eye-button) > input { margin-top:0; padding-right:48px; }
+
+/* Carrito lateral: vidrio esmerilado sobre la página, que sigue viéndose detrás. */
+.filter-sheet.cart-drawer {
+  background: rgb(255 253 251 / .96);
+  border-left: 1px solid rgb(255 255 255 / .6);
+  box-shadow: -10px 0 40px rgb(7 23 18 / .2);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .filter-sheet.cart-drawer {
+    background: rgb(255 253 251 / .66);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+  }
+  .filter-sheet.cart-drawer .cart-drawer-footer { background: rgb(238 244 241 / .55); }
+  .filter-sheet.cart-drawer .filter-sheet-close,
+  .filter-sheet.cart-drawer .cart-photo { background: rgb(255 253 251 / .6); }
+}
+.filter-sheet.cart-drawer::backdrop { background: rgb(7 23 18 / calc(var(--sheet-scrim, .4) * .55)); }
+.filter-sheet.cart-drawer .filter-sheet-heading h2 { font-size: 28px; }
+.filter-sheet.cart-drawer .filter-sheet-close { flex-basis: 44px; width: 44px; height: 44px; }
+.cart-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 16px; }
+.cart-drawer .cart-item { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding-block: 14px; border-top-color: rgb(11 37 27 / .12); }
+.cart-drawer .cart-photo { border-radius: 8px; }
+.cart-drawer .cart-item h2 { font-size: 19px; line-height: 1.2; margin-block: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-drawer .cart-item .shop-eyebrow { font-size: 11px; }
+.cart-drawer .cart-item-info > p { font-size: 13px; font-variant-numeric: tabular-nums; }
+.cart-drawer .cart-item-actions { gap: 8px; margin-block: 6px 0; }
+.cart-drawer .cart-quantity { border-color: rgb(11 37 27 / .2); border-radius: 999px; }
+.cart-drawer .cart-quantity button { width: 40px; height: 40px; }
+.cart-drawer .cart-remove { min-height: 40px; padding-inline: 6px; color: var(--color-ink-muted); }
+.cart-drawer .cart-items > .shop-text-link { margin-top: 6px; font-size: 12px; min-height: 40px; }
+.cart-drawer-terms { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(11 37 27 / .1); }
+.cart-drawer-terms p { font-size: 11px; line-height: 1.6; color: var(--color-ink-muted); margin-bottom: 6px; }
+.cart-drawer-footer { display: grid; gap: 8px; border-top: 1px solid rgb(11 37 27 / .08); padding-top: 12px; }
+.cart-drawer-footer .cart-subtotal { margin: 0; padding: 0; border: 0; font-size: 13px; align-items: baseline; }
+.cart-drawer-footer .cart-subtotal strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cart-drawer-footer .shop-button { width: 100%; min-height: 48px; gap: 8px; font-size: 13px; }
+.cart-drawer-footer .cart-notice { font-size: 12px; line-height: 1.5; color: var(--color-forest-800); }
+.cart-drawer-continue { min-height: 40px; font-size: 13px; color: var(--color-forest-800); text-decoration: underline; text-underline-offset: 4px; }
+.cart-drawer-empty { flex: 1; padding: 24px 20px; }
+.cart-drawer-message { padding: 0 20px; font-size: 14px; }
+
+/* Dónde estamos (inicio): el barrio en el mapa, nunca una casa exacta. */
+.store-location { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.store-location h2 { margin: 0 0 20px; font-size: clamp(32px, 3.5vw, 48px); line-height: 1.1; }
+.store-location-copy > p { max-width: 44ch; font-size: 16px; line-height: 1.65; color: var(--color-ink-soft); }
+.store-location-address { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; font-family: var(--font-display); font-size: 22px !important; line-height: 1.3 !important; color: var(--color-ink) !important; }
+.store-location-address svg { flex-shrink: 0; margin-top: 5px; color: var(--color-gold-700); }
+.store-location-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.store-location-actions .shop-button { min-height: 48px; padding-inline: 20px; gap: 8px; font-size: 14px; }
+.store-location-map { position: relative; aspect-ratio: 16 / 11; overflow: hidden; border-radius: 16px; background: #e6e1d6; box-shadow: 0 10px 36px rgb(7 23 18 / .1); }
+.store-location-map iframe { width: 100%; height: 100%; border: 0; filter: saturate(.8) contrast(1.02); }
+@media (max-width: 767px) {
+  .store-location { grid-template-columns: 1fr; gap: 24px; padding-block: 56px; }
+  .store-location-map { aspect-ratio: 4 / 3.4; border-radius: 12px; }
+  .store-location-actions .shop-button { flex: 1 1 100%; }
+}

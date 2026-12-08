@@ -1,5 +1,6 @@
 import { ArrowRight, LoaderCircle, LogOut } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { openCartDrawer } from '../utils/cartDrawer';
 
 export default function AccountMenu({ user, onNavigate, onLogout, loggingOut = false }) {
   const loggedIn = user && user.role !== 'guest';
@@ -12,7 +13,7 @@ export default function AccountMenu({ user, onNavigate, onLogout, loggingOut = f
         <Link to="/admin/ventas" onClick={onNavigate}>Ventas <ArrowRight size={18} aria-hidden="true" /></Link>
         <Link to="/admin/dinero" onClick={onNavigate}>Dinero <ArrowRight size={18} aria-hidden="true" /></Link>
       </nav>}
-      <Link className="account-menu-link" to="/carrito" onClick={onNavigate}>Ver mi carrito <ArrowRight size={18} aria-hidden="true" /></Link>
+      <Link className="account-menu-link" to="/carrito" onClick={event => { onNavigate?.(); openCartDrawer(event); }}>Ver mi carrito <ArrowRight size={18} aria-hidden="true" /></Link>
       <button type="button" className="navigation-action navigation-action-secondary" onClick={onLogout} disabled={loggingOut} aria-busy={loggingOut}>
         {loggingOut ? <LoaderCircle size={18} className="logout-spinner" aria-hidden="true" /> : <LogOut size={18} aria-hidden="true" />}{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
       </button>

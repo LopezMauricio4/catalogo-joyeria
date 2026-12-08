@@ -12,6 +12,7 @@ import useDocumentMeta from "../hooks/useDocumentMeta";
 import { categories } from "../data/mockProducts";
 import { categoriesWithProducts } from "../utils/catalog";
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
+import StoreLocation from "../components/StoreLocation";
 
 const materials = [
   {
@@ -200,6 +201,8 @@ const Home = ({ products, isLoading = false, error = '' }) => {
         <InstagramProfile />
         <TikTokProfile />
       </div>
+
+      <StoreLocation />
 
     </div>
   );

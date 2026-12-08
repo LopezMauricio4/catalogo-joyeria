@@ -89,3 +89,17 @@
 .filter-sheet.filter-sheet--left .filter-sheet-body { padding-inline: 20px; flex: 1; }
 .filter-sheet.filter-sheet--left .filter-sheet-footer { padding-inline: 20px; }
 .filter-sheet.filter-sheet--left .mobile-filter-form { flex: 1; }
+
+/* Panel lateral derecho (side="right"): el carrito. */
+.filter-sheet.filter-sheet--right {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(400px, calc(100vw - 40px));
+  height: var(--sheet-viewport, 100dvh);
+  max-height: none;
+  margin: 0;
+  border-radius: 20px 0 0 20px;
+  transform: translate3d(var(--sheet-y, 0px), 0, 0);
+}
+.filter-sheet.filter-sheet--right .filter-sheet-heading { padding: max(20px, env(safe-area-inset-top)) 20px 8px; }
+.filter-sheet.filter-sheet--right .filter-sheet-footer { padding-inline: 20px; }

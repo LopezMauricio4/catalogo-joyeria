@@ -12,6 +12,7 @@ import { generateProductMessage, getCatalogOrigin } from '../utils/whatsappGener
 import { stockLimit } from '../utils/cart';
 import { readProductDisclosure } from '../utils/productDisclosure';
 import { categories } from '../data/mockProducts';
+import { openCartDrawer } from '../utils/cartDrawer';
 
 function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const disclosure = readProductDisclosure(product.features);
@@ -84,7 +85,7 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
           <p ref={descriptionRef} id={descriptionId} className={`product-description${descriptionOpen ? ' is-expanded' : ''}`}>{description}</p>
           {descriptionClamped && <button type="button" className="product-description-toggle" aria-expanded={descriptionOpen} aria-controls={descriptionId} onClick={() => setDescriptionOpen(value => !value)}>{descriptionOpen ? 'Ver menos' : 'Ver más'}</button>}
         </div>}
-        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito. No necesitas crear una cuenta.</p></div>
+        <div className="product-purchase" ref={purchaseRef}>{purchaseActions}{quantityInCart > 0 && <Link to="/carrito" onClick={openCartDrawer} className="product-cart-feedback">{quantityInCart} en tu carrito · Ver pedido <ArrowRight size={15} /></Link>}<p>Consulta esta joya o reúne varias en tu carrito. No necesitas crear una cuenta.</p></div>
         <p className="product-warranty"><ShieldCheck size={18} aria-hidden="true" /><span><strong>Garantía</strong> {product.material === 'oro-18k' ? 'de por vida en el material.' : 'de 1 año por cambio de tonalidad.'}</span></p>
         <div className="product-sections">
           {(features.length > 0 || composition || hasMeasurements) && <details className="product-details" open={wideScreen}><summary>Detalles de la pieza</summary>

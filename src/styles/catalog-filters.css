@@ -402,3 +402,73 @@
 .catalog-toolbar-categories.is-gliding { scroll-snap-type: none; }
 .catalog-chip-copy { display: none; }
 @media (max-width: 767px) { .catalog-toolbar-categories .catalog-chip-copy { display: inline-flex; } }
+
+/* ---- Selector de material grande: elegante, sin aspecto de botón ----
+   Dos nombres en serif separados por un hilo; un trazo dorado corto se desliza bajo el elegido. */
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material],
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material][aria-pressed] {
+  min-height: 44px;
+  padding: 4px 22px 8px;
+  border-radius: 0;
+  background: none;
+  color: var(--catalog-muted, var(--color-ink-muted));
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  transition: color 200ms var(--ease-luxury), opacity 120ms ease-out;
+}
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material] + button[data-material]::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  width: 1px; height: 18px;
+  background: var(--catalog-line);
+  transform: translateY(-60%);
+}
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material][aria-pressed='true'] { color: var(--color-forest-900); font-weight: 600; }
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented:not(.has-indicator) button[data-material][aria-pressed='true'] { background: none; text-decoration: underline 1.5px var(--color-gold-700); text-underline-offset: 8px; }
+.catalog-page .catalog-intro-picker .material-segmented-indicator {
+  top: auto;
+  bottom: 2px;
+  width: 28px;
+  height: 1.5px;
+  border-radius: 0;
+  background: var(--color-gold-700);
+  box-shadow: none;
+  transform: translateX(calc(var(--segment-x) + var(--segment-w) / 2 - 14px));
+}
+.catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material]:is(:active, [data-pressed='true']) { transform: none; opacity: .6; }
+@media (hover: hover) and (pointer: fine) {
+  .catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material][aria-pressed='false']:hover { text-decoration: none; color: var(--color-forest-900); }
+}
+@media (max-width: 767px) {
+  .catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material],
+  .catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material][aria-pressed] { flex: 1 1 0; padding-inline: 8px; font-size: 19px; }
+}
+@media (max-width: 359px) {
+  .catalog-page .catalog-intro-picker .catalog-materials.material-segmented button[data-material] { font-size: 17px; }
+}
+
+/* Móvil: el selector de material va en una franja de lado a lado de la pantalla,
+   con un hilo arriba y otro abajo y un velo claro, para que resalte. */
+@media (max-width: 767px) {
+  .catalog-page .catalog-intro-picker { position: relative; isolation: isolate; padding-block: 4px; margin-block: 4px; }
+  .catalog-page .catalog-intro-picker::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    border-block: 1px solid color-mix(in srgb, var(--catalog-ink, var(--color-ink)) 18%, transparent);
+    background: rgb(255 253 251 / .38);
+  }
+  .catalog-page[data-material='laminado'] .catalog-intro-picker::before { background: rgb(247 243 238 / .05); }
+}

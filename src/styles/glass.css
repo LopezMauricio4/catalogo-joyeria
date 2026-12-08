@@ -1,0 +1,116 @@
+/* ==========================================================================
+   Vidrio líquido.
+   Solo en lo que flota sobre el contenido: cabecera, barra fija del catálogo,
+   paneles laterales, ventanas, barra de compra, botones flotantes y botones
+   secundarios. Fotos, fichas y textos quedan nítidos para leerse bien.
+   El panel de administración no se toca: allí las superficies son planas.
+   Sin soporte de desenfoque, todo queda con sus fondos sólidos de siempre.
+   ========================================================================== */
+:root {
+  --glass-blur: blur(20px) saturate(1.5);
+  --glass-light: rgb(255 253 251 / .66);
+  --glass-light-strong: rgb(255 253 251 / .78);
+  --glass-edge: rgb(255 255 255 / .55);
+  --glass-shine: inset 0 1px 0 rgb(255 255 255 / .7);
+  --glass-shadow: 0 10px 36px rgb(7 23 18 / .14);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* Cabecera: el catálogo pasa por debajo, desenfocado. */
+  body:not(:has(.admin-page, .product-editor-page)) .site-header.bg-ivory-soft {
+    background: var(--glass-light-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: 0 1px 0 rgb(11 37 27 / .08);
+  }
+
+  /* Barra fija "Filtros · material · piezas" (móvil): toma el color del material. */
+  @media (max-width: 767px) {
+    .catalog-page .catalog-controls {
+      background: color-mix(in srgb, var(--catalog-bg) 70%, transparent);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+    .catalog-mini-material:not([hidden]) {
+      background: rgb(255 253 251 / .45);
+      border-color: var(--glass-edge);
+      box-shadow: var(--glass-shine);
+    }
+    :is(.catalog-page)[data-material='laminado'] .catalog-mini-material:not([hidden]) {
+      background: rgb(247 243 238 / .08);
+      border-color: rgb(247 243 238 / .2);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
+    }
+  }
+
+  /* Paneles: menú, cuenta (el de filtros y el carrito ya lo traen). */
+  .filter-sheet:is(.navigation-sheet, .account-sheet) {
+    background: var(--glass-light);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+  .filter-sheet:is(.navigation-sheet, .account-sheet, .catalog-filter-sheet, .cart-drawer)::backdrop {
+    background: rgb(7 23 18 / calc(var(--sheet-scrim, .4) * .55));
+  }
+  .navigation-sheet .mobile-menu-account { background: rgb(238 244 241 / .55); border-top: 1px solid rgb(11 37 27 / .08); }
+  .filter-sheet:is(.navigation-sheet, .account-sheet) .filter-sheet-close { background: rgb(255 253 251 / .6); box-shadow: var(--glass-shine); }
+
+  /* Ventanas de confirmación de la tienda (no las del administrador). */
+  body:not(:has(.admin-page, .product-editor-page)) .shop-dialog {
+    background: var(--glass-light-strong);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shine), var(--glass-shadow);
+  }
+  body:not(:has(.admin-page, .product-editor-page)) .shop-dialog::backdrop { background: rgb(7 23 18 / .3); backdrop-filter: blur(3px); }
+
+  /* Barra de compra que aparece al bajar en la ficha de la joya. */
+  .product-quick-purchase {
+    background: color-mix(in srgb, var(--catalog-bg, var(--color-ivory-soft)) 72%, transparent);
+    border-top-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shine), 0 -6px 24px rgb(7 23 18 / .08);
+  }
+  .product-page[data-material='laminado'] .product-quick-purchase {
+    background: color-mix(in srgb, var(--color-forest-800) 72%, transparent);
+    border-top-color: rgb(247 243 238 / .14);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 -6px 24px rgb(0 0 0 / .18);
+  }
+
+  /* Botón flotante de WhatsApp: verde de la marca, translúcido y con brillo. */
+  .floating-whatsapp.bg-forest-800 {
+    background: rgb(24 52 45 / .78);
+    border: 1px solid rgb(255 255 255 / .18);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 10px 28px rgb(7 23 18 / .25);
+  }
+  .floating-whatsapp.bg-forest-800:hover { background: rgb(24 52 45 / .9); }
+
+  /* Botones secundarios: vidrio claro con brillo arriba. El principal sigue sólido y oscuro. */
+  .shop-button.shop-button-secondary,
+  .shop-button.shop-button-light {
+    background: rgb(255 253 251 / .45);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shine), 0 2px 10px rgb(7 23 18 / .06);
+  }
+  .shop-button.shop-button-secondary:hover,
+  .shop-button.shop-button-light:hover { background: rgb(255 253 251 / .75); }
+  .product-page[data-material='laminado'] .shop-button.shop-button-secondary:not(.shop-dialog *) {
+    background: rgb(247 243 238 / .08);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
+  }
+
+  /* Visor de fotos: controles de vidrio oscuro. */
+  .photo-viewer button {
+    background: rgb(20 20 20 / .32);
+    border: 1px solid rgb(255 255 255 / .18);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18);
+  }
+}

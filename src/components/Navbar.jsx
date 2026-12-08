@@ -8,6 +8,7 @@ import BottomSheet from './BottomSheet';
 import AccountMenu from './AccountMenu';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { catalogSearchParams } from '../utils/catalog';
+import { openCartDrawer } from '../utils/cartDrawer';
 import '../styles/navigation.css';
 
 export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cartCount = 0 }) {
@@ -90,7 +91,7 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
   }, [isSearchOpen, isSearchEmpty, setSearchOpen]);
 
   const searchButton = <button type="button" className="nav-icon-button" aria-label="Buscar joyas" aria-expanded={isSearchOpen} aria-controls={isSearchOpen ? 'header-search' : undefined} onClick={toggleSearch}><Search size={21} strokeWidth={1.7} aria-hidden="true" /></button>;
-  const cartButton = <Link to="/carrito" className="nav-icon-button cart-nav-link" aria-current={location.pathname === '/carrito' ? 'page' : undefined} aria-label={`Carrito, ${cartCount} ${cartCount === 1 ? 'pieza' : 'piezas'}`}><ShoppingCart size={21} strokeWidth={1.7} aria-hidden="true" />{cartCount > 0 && <span className="cart-count">{cartCount > 99 ? '99+' : cartCount}</span>}</Link>;
+  const cartButton = <Link to="/carrito" onClick={openCartDrawer} aria-haspopup="dialog" className="nav-icon-button cart-nav-link" aria-current={location.pathname === '/carrito' ? 'page' : undefined} aria-label={`Carrito, ${cartCount} ${cartCount === 1 ? 'pieza' : 'piezas'}`}><ShoppingCart size={21} strokeWidth={1.7} aria-hidden="true" />{cartCount > 0 && <span className="cart-count">{cartCount > 99 ? '99+' : cartCount}</span>}</Link>;
   const accountButton = <button type="button" className="nav-icon-button" aria-label="Abrir cuenta" aria-haspopup="dialog" aria-expanded={panel === 'account'} aria-controls="account-panel" onClick={() => openPanel('account')}><UserRound size={21} strokeWidth={1.7} aria-hidden="true" /></button>;
 
   return <>
@@ -119,7 +120,7 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
         <nav className="mobile-menu-links" aria-label="Navegación móvil">
           <ShopNavLink to="/" onClick={closeMenu}>Inicio <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
           <MobileCatalogMenu onNavigate={closeMenu} />
-          <ShopNavLink to="/carrito" onClick={closeMenu}>Mi carrito <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
+          <ShopNavLink to="/carrito" onClick={event => { closeMenu(); openCartDrawer(event); }}>Mi carrito <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
           <ShopNavLink to="/garantias-y-cambios" onClick={closeMenu}>Garantías y cambios <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
         </nav>
         <div className="mobile-menu-account">

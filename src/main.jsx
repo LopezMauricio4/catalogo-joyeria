@@ -7,6 +7,7 @@ import { ToastProvider } from './components/ToastProvider.jsx'
 // wins over the base filter styles; imported from the lazy pages, the build put it first.
 import './styles/catalog-filters.css'
 import './styles/catalog-material-theme.css'
+import './styles/glass.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
