@@ -97,6 +97,7 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
   return <>
     <header ref={headerRef} onFocusCapture={() => setIsHiddenOnScroll(false)} {...pressFeedback}
       data-hidden={isHiddenOnScroll && !isSearchOpen && !panel}
+      data-over-hero={location.pathname === '/' && !isScrolled && !isSearchOpen}
       className={`site-header sticky top-0 z-50 bg-ivory-soft transition-transform duration-300 ${isHiddenOnScroll && !isSearchOpen && !panel ? '-translate-y-full' : 'translate-y-0'}`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className={`navigation-bar flex items-center justify-between transition-[height] duration-300 ${isScrolled ? 'h-16' : 'h-20'}`}>

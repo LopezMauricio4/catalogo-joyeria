@@ -1551,3 +1551,6 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .store-location-map { aspect-ratio: 4 / 3.4; border-radius: 12px; }
   .store-location-actions .shop-button { flex: 1 1 100%; }
 }
+
+/* Botones del inicio con esquinas casi rectas, como el resto de la tienda: más editorial que la píldora. */
+.home-storefront .luxury-btn { border-radius: 5px; }
