@@ -92,7 +92,7 @@
   body:has(.admin-module-nav) #root { padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
   body:has(.admin-module-nav) .toast-viewport { bottom:calc(88px + env(safe-area-inset-bottom)); }
   body:has(.admin-module-nav) .toast-dismiss { display:grid; place-items:center; min-width:48px; min-height:48px; }
-  .admin-module-nav { position:fixed; z-index:48; inset:auto 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; padding:8px 16px max(8px,env(safe-area-inset-bottom)); background:var(--color-ivory-soft); border-top:1px solid var(--color-line); }
+  .admin-module-nav { position:fixed; z-index:48; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:8px 16px max(8px,env(safe-area-inset-bottom)); background:var(--color-ivory-soft); border-top:1px solid var(--color-line); }
   .admin-module-nav a { flex-direction:column; gap:4px; min-height:56px; padding:6px; font-size:12px; background:transparent; }
   .admin-module-nav a.active { background:var(--color-forest-50); }
   :is(.admin-page,.product-editor-page) h1 { font-size:24px; }
@@ -427,3 +427,76 @@
 .article-search-name small { text-transform:none; letter-spacing:0; }
 .article-search input { scroll-margin-top:96px; }
 @media (max-width: 767px) { .article-search-list { max-height:min(320px, 45dvh); } }
+
+/* Dinero: resumen del ciclo, saldo por socio, formularios y movimientos. */
+.money-page .admin-heading-actions { gap:8px 12px; }
+.money-cycle-select { flex:0 0 auto; width:200px; }
+.money-close-button { display:inline-flex; align-items:center; gap:8px; min-height:48px; color:#9a3028; border-color:#e8c4bf; }
+.money-closed-note { margin:0 0 16px; padding:12px 16px; border-radius:8px; background:var(--color-forest-50); font-size:14px; }
+.money-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 28px; border:1px solid var(--admin-border); border-radius:8px; background:var(--color-ivory-soft); overflow:hidden; }
+.money-summary.is-placeholder { min-height:176px; }
+.money-summary > div { padding:16px 20px; min-width:0; border-top:1px solid var(--admin-border); border-left:1px solid var(--admin-border); margin:-1px 0 0 -1px; }
+.money-summary dt { font-size:13px; color:var(--color-ink-muted); }
+.money-summary dd { margin:4px 0 0; font-size:24px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.money-summary .is-loss dd, .money-person .is-loss strong { color:#9a3028; }
+.money-section-title { margin:0 0 12px; }
+.money-people { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin-bottom:28px; }
+.money-person { padding:16px 20px; border:1px solid var(--admin-border); border-radius:8px; background:#fff; min-width:0; }
+.money-person.is-me { border-color:var(--color-line-strong); }
+.money-person h3 { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:18px; }
+.money-person h3 span { padding:2px 8px; border-radius:999px; background:var(--color-forest-50); font-size:12px; font-weight:500; }
+.money-person dl { margin:0; }
+.money-person dl > div, .money-person p, .money-dialog-balances > div, .money-form-total { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.money-person dl > div { padding:6px 0; font-size:14px; }
+.money-person dt { color:var(--color-ink-muted); }
+.money-person dd, .money-dialog-balances dd { margin:0; font-variant-numeric:tabular-nums; }
+.money-person p { margin:8px 0 0; padding-top:12px; border-top:1px solid var(--admin-border); font-weight:600; }
+.money-person p strong { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.money-forms { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start; margin-bottom:28px; }
+.money-form { min-width:0; padding:20px; border:1px solid var(--admin-border); border-radius:8px; background:#fff; }
+.money-form h2 { display:flex; align-items:center; gap:8px; margin:0 0 4px; }
+.money-form .inventory-field { align-content:start; }
+.money-form fieldset { display:grid; gap:14px; min-width:0; margin:12px 0 0; padding:0; border:0; }
+.money-form :is(input,select) { min-height:48px; }
+.money-form .luxury-btn { width:100%; min-height:48px; }
+.money-form-help, .money-form-empty { margin:0; font-size:13px; color:var(--color-ink-muted); }
+.money-form-help strong { color:var(--color-ink); font-variant-numeric:tabular-nums; }
+.money-form-empty { margin-top:12px; padding:12px; border:1px dashed var(--color-line-strong); border-radius:8px; font-size:14px; }
+.money-form-pair { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:12px; }
+.money-form-total { margin:0; font-size:14px; }
+.money-form-total strong { font-size:18px; font-variant-numeric:tabular-nums; }
+.money-activity { display:grid; gap:8px; margin:0 0 24px; padding:0; list-style:none; }
+.money-activity li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:4px 12px; padding:10px 8px 10px 16px; border:1px solid var(--admin-border); border-radius:8px; background:var(--color-ivory-soft); }
+.money-activity h3 { margin:2px 0 0; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.money-activity-kind, .money-activity-detail { margin:0; font-size:13px; color:var(--color-ink-muted); overflow-wrap:anywhere; }
+.money-activity-amount { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.money-activity li.is-transfer .money-activity-amount { color:var(--color-forest-800); }
+.money-activity-delete { display:grid; place-items:center; width:48px; height:48px; border:0; border-radius:8px; background:transparent; color:#9a3028; cursor:pointer; }
+.money-activity-delete:hover { background:#fdf3f1; }
+.money-activity-delete:focus-visible { outline:2px solid #9a3028; outline-offset:2px; }
+.money-activity li:not(:has(.money-activity-delete)) { padding-right:16px; }
+.money-dialog { display:grid; gap:14px; font-size:15px; }
+.money-dialog p { margin:0; }
+.money-dialog-balances { margin:0; padding:12px 16px; border-radius:8px; background:var(--color-ivory-soft); }
+.money-dialog-balances > div { padding:4px 0; }
+.money-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px; }
+.money-dialog-actions button { min-height:48px; }
+.money-danger-button { background:#9a3028; border-color:#9a3028; color:#fff; }
+.money-danger-button:hover { background:#7f261f; }
+@media (max-width:1023px) {
+  .money-forms { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:767px) {
+  .money-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .money-summary > div { padding:12px 14px; }
+  .money-summary dd { font-size:19px; }
+  .money-forms { grid-template-columns:1fr; }
+  .money-form :is(input,select) { font-size:16px; }
+  .money-page .admin-heading-actions { width:100%; }
+  .money-page .admin-heading-actions > * { flex:1 1 150px; width:auto; }
+  .money-dialog-actions button { flex:1 1 140px; }
+}
+@media (max-width:380px) {
+  .money-form-pair { grid-template-columns:1fr; }
+  .money-summary dd { font-size:17px; }
+}

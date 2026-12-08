@@ -124,3 +124,63 @@ model SaleLine {
   totalCost Decimal @db.Decimal(18, 2)
   @@index([saleId])
 }
+
+// Money per partner. Sales and inventory purchases already carry who recorded them;
+// a cycle covers [openedAt, closedAt) and each partner's balance carries into the next one.
+model FinanceMember {
+  userId    String   @id
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FinanceCycle {
+  id           String         @id @default(uuid())
+  number       Int            @unique
+  openedAt     DateTime       @default(now())
+  closedAt     DateTime?
+  closedBy     String?
+  closedByName String?
+  balances     CycleBalance[]
+  expenses     Expense[]
+  transfers    MoneyTransfer[]
+}
+
+model CycleBalance {
+  cycleId String
+  cycle   FinanceCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  userId  String
+  name    String
+  opening Decimal      @db.Decimal(18, 2)
+  closing Decimal?     @db.Decimal(18, 2)
+  @@id([cycleId, userId])
+}
+
+model Expense {
+  id            String       @id @default(uuid())
+  requestKey    String       @unique
+  cycleId       String
+  cycle         FinanceCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  category      String
+  description   String?
+  amount        Decimal      @db.Decimal(18, 2)
+  createdAt     DateTime     @default(now())
+  createdBy     String
+  createdByName String
+  @@index([cycleId])
+}
+
+model MoneyTransfer {
+  id         String       @id @default(uuid())
+  requestKey String       @unique
+  cycleId    String
+  cycle      FinanceCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  fromUserId String
+  fromName   String
+  toUserId   String
+  toName     String
+  amount     Decimal      @db.Decimal(18, 2)
+  note       String?
+  createdAt  DateTime     @default(now())
+  @@index([cycleId])
+}

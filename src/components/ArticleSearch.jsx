@@ -14,7 +14,7 @@ const haystack = item => normalizeText([inventoryName(item), item.material, item
  * Inventory search for the sale form (an ARIA combobox): typing filters the active items,
  * arrow keys move, Enter picks. The chosen item's name stays in the field.
  */
-const ArticleSearch = forwardRef(function ArticleSearch({ id, items, value, onChange, invalid, describedBy, limit = 8 }, ref) {
+const ArticleSearch = forwardRef(function ArticleSearch({ id, items, value, onChange, invalid, describedBy, limit = 8, allowEmpty = false }, ref) {
   const listId = useId();
   const selected = items.find(item => item.id === value);
   const [query, setQuery] = useState('');
@@ -32,7 +32,7 @@ const ArticleSearch = forwardRef(function ArticleSearch({ id, items, value, onCh
   const shown = matches.slice(0, limit);
 
   const choose = item => {
-    if (!item || Number(item.stock) <= 0) return;
+    if (!item || (!allowEmpty && Number(item.stock) <= 0)) return;
     onChange(item.id); setQuery(''); setOpen(false);
   };
   // Opens on a tap or on typing, never on focus alone: after Agregar the field gets focus back
@@ -65,8 +65,9 @@ const ArticleSearch = forwardRef(function ArticleSearch({ id, items, value, onCh
     {expanded && <ul id={listId} role="listbox" aria-label="Artículos del inventario" className="article-search-list">
       {shown.length ? shown.map((item, index) => {
         const empty = Number(item.stock) <= 0;
-        return <li key={item.id} id={`${listId}-${item.id}`} role="option" aria-selected={index === active} aria-disabled={empty || undefined}
-          className={`${index === active ? 'is-active' : ''}${empty ? ' is-empty' : ''}`}
+        const blocked = empty && !allowEmpty;
+        return <li key={item.id} id={`${listId}-${item.id}`} role="option" aria-selected={index === active} aria-disabled={blocked || undefined}
+          className={`${index === active ? 'is-active' : ''}${blocked ? ' is-empty' : ''}`}
           onPointerDown={event => event.preventDefault()} onPointerEnter={() => setActive(index)} onClick={() => choose(item)}>
           <span className="article-search-photo" aria-hidden="true"><ProductImage src={item.image} alt="" sizes="40px" /></span>
           <span className="article-search-name">{inventoryName(item)}<small>{materialNames[item.material] || item.material}</small></span>
