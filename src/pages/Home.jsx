@@ -18,14 +18,16 @@ const materials = [
   {
     key: "oro-18k",
     title: "Oro 18k",
-    image: "/images/material-oro-18k.webp",
+    image: "/images/material-oro-18k-v3.webp",
+    imageSmall: "/images/material-oro-18k-v3-600.webp",
     description:
       "Descubre nuestras joyas en oro 18k y encuentra una pieza especial para ti.",
   },
   {
     key: "laminado",
     title: "Oro laminado 18k",
-    image: "/images/material-laminado-v2.webp",
+    image: "/images/material-laminado-v3.webp",
+    imageSmall: "/images/material-laminado-v3-600.webp",
     description:
       "Diseños con acabado en oro laminado 18k para combinar con tu estilo.",
   },
@@ -141,7 +143,7 @@ const Home = ({ products, isLoading = false, error = '' }) => {
               <article key={material.key} className="home-material-photo-card" data-material={material.key}>
                 {/* La foto repite el enlace del título; se oculta a lectores y al tabulador. */}
                 <Link to={collectionUrl} className="home-material-photo" tabIndex={-1} aria-hidden="true">
-                  <img src={material.image} alt="" loading="lazy" decoding="async" width={material.key === 'oro-18k' ? 562 : 859} height="1000" />
+                  <img src={material.image} srcSet={`${material.imageSmall} 600w, ${material.image} 1200w`} sizes="(max-width: 600px) 100vw, (max-width: 767px) 112px, 40vw" alt="" loading="lazy" decoding="async" width="1200" height="1200" />
                 </Link>
                 <div className="home-material-card-copy">
                   <h3><Link to={collectionUrl}>{material.title}</Link></h3>

@@ -1554,3 +1554,19 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
 
 /* Botones del inicio con esquinas casi rectas, como el resto de la tienda: más editorial que la píldora. */
 .home-storefront .luxury-btn { border-radius: 5px; }
+
+/* Celular: cada colección muestra su foto a todo el ancho, arriba, y el texto debajo. */
+@media (max-width: 600px) {
+  .home-material-photo-card,
+  .home-material-section .home-material-photo-card { grid-template-columns: 1fr; align-items: stretch; }
+  .home-material-photo { height: auto; }
+  .home-material-photo > img { height: auto; min-height: 0; aspect-ratio: 2 / 1; object-position: center 60%; }
+  /* Compacta para que las dos colecciones quepan en una pantalla. */
+  .home-material-card-copy { padding: 12px 16px 6px; }
+  .home-material-card-copy h3 { font-size: 24px; line-height: 1.15; }
+  .home-material-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-block: 8px 0; }
+  .home-material-types::-webkit-scrollbar { display: none; }
+  .home-material-types a { white-space: nowrap; }
+  .home-material-card-action { min-height: 40px; font-size: 13px; }
+  .home-material-section .grid { gap: 12px; }
+}
