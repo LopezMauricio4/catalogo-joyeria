@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import JewelryCard from "../components/JewelryCard";
-import HomeHeroVideo from "../components/HomeHeroVideo";
 import ProductImage from "../components/ProductImage";
 import InstagramProfile from '../components/InstagramProfile';
 import TikTokProfile from '../components/TikTokProfile';
@@ -34,22 +32,8 @@ const materials = [
 ];
 
 // isLoading: true mientras App.jsx espera la respuesta de la API (opcional).
-// The video hero is for phones only; computers keep the photo hero.
-const phoneQuery = '(max-width: 767px)';
-const usePhone = () => {
-  const [phone, setPhone] = useState(() => window.matchMedia(phoneQuery).matches);
-  useEffect(() => {
-    const query = window.matchMedia(phoneQuery);
-    const change = () => setPhone(query.matches);
-    query.addEventListener('change', change);
-    return () => query.removeEventListener('change', change);
-  }, []);
-  return phone;
-};
-
 const Home = ({ products, isLoading = false, error = '' }) => {
   useDocumentMeta({});
-  const phone = usePhone();
   const whatsappMessage = "Hola, quiero una asesoría para elegir una joya.";
   // "Explorar joyas" baja a las colecciones, donde se elige entre oro 18k y oro laminado.
   const exploreCollections = event => {
@@ -79,13 +63,25 @@ const Home = ({ products, isLoading = false, error = '' }) => {
   return (
     <div className="home-storefront bg-ivory text-ink-soft">
       {/* Hero */}
-      {phone ? <section className="home-hero-screen is-video">
-        <HomeHeroVideo />
+      <section className="home-hero-screen">
+        <div className="home-hero-visual">
+          <ProductImage
+            src="/images/inicio-alpez-v2.webp"
+            srcSet="/images/inicio-alpez-v2-800.webp 800w, /images/inicio-alpez-v2.webp 1600w"
+            sizes="(max-width: 767px) 125vw, 55vw"
+            alt="Manilla de cordón verde con balines de oro sobre una caja marfil"
+            width={1600}
+            height={1600}
+            eager
+            fetchPriority="high"
+          />
+        </div>
 
         <div className="home-hero-content">
           <div className="home-hero-copy">
-            <h1>Alpez Joyería</h1>
-            <p>Oro 18k y oro laminado, hechos para ti.</p>
+            <p className="home-hero-eyebrow">Alpez Joyería</p>
+            <h1>Una joya para<br />cada momento.</h1>
+            <p>Oro 18k y oro laminado 18k, hechos para ti.</p>
 
             <div className="home-hero-actions">
               <a href="#colecciones" className="luxury-btn luxury-btn-primary" onClick={exploreCollections}>
@@ -97,36 +93,7 @@ const Home = ({ products, isLoading = false, error = '' }) => {
             </div>
           </div>
         </div>
-      </section> : <section className="home-hero-screen">
-        <div className="home-hero-visual">
-          <ProductImage
-            src="/images/inicio-alpez.webp"
-            srcSet="/images/inicio-alpez-768.webp 768w, /images/inicio-alpez.webp 1440w"
-            sizes="55vw"
-            alt="Detalle de una joya Alpez con balines dorados"
-            width={1440}
-            height={1920}
-            eager
-            fetchPriority="high"
-          />
-        </div>
-
-        <div className="home-hero-content">
-          <div className="home-hero-copy">
-            <h1>Una joya para<br />cada momento.</h1>
-            <p>Descubre nuestras piezas en oro 18k y oro laminado. Encuentra la que va contigo.</p>
-
-            <div className="home-hero-actions">
-              <Link to="/catalogo" className="luxury-btn luxury-btn-primary">
-                Explorar catálogo
-              </Link>
-              <WhatsAppAdvisorButton message={whatsappMessage} className="shop-text-link">
-                Asesoría personalizada <ArrowRight size={16} />
-              </WhatsAppAdvisorButton>
-            </div>
-          </div>
-        </div>
-      </section>}
+      </section>
 
       {/* Materiales */}
       <Reveal as="section" id="colecciones" tabIndex={-1} className="home-material-section mx-auto max-w-7xl px-6 py-20">

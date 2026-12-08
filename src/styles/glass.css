@@ -115,22 +115,16 @@
   }
 }
 
-/* Inicio en el celular: arriba del todo, la cabecera es transparente sobre el video
-   (logo e íconos en blanco, con una sombra suave arriba para que se lean).
-   Al bajar vuelve al vidrio claro. */
+/* Inicio en el celular: arriba del todo, la cabecera es transparente sobre la pared clara de la
+   foto de portada (íconos en su color oscuro de siempre). Al bajar vuelve al vidrio claro. */
 @media (max-width: 767px) {
   body:not(:has(.admin-page, .product-editor-page)) .site-header.bg-ivory-soft {
     transition: transform 300ms cubic-bezier(.4, 0, .2, 1), background-color 250ms ease-out, box-shadow 250ms ease-out;
   }
   body:not(:has(.admin-page, .product-editor-page)) .site-header.bg-ivory-soft[data-over-hero='true'] {
-    background: linear-gradient(180deg, rgb(7 23 18 / .42), rgb(7 23 18 / 0));
+    background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
   }
-  .site-header[data-over-hero='true'] :is(.mobile-navigation-brand, .nav-icon-button) { color: white; }
-  .site-header[data-over-hero='true'] .cart-count { background: var(--color-ivory); color: var(--color-forest-900); }
-  /* La portada sube detrás de la cabecera para ocupar toda la pantalla. */
-  .home-hero-screen.is-video { margin-top: calc(-1 * var(--site-header-height, 80px)); height: 100svh; }
-  .home-hero-screen.is-video .home-hero-pause { top: calc(var(--site-header-height, 80px) + 12px); }
 }

@@ -259,7 +259,9 @@ p {
 /* Portada editorial: fotografía nítida y una acción principal. */
 .home-hero-screen { display:grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height:560px; height:clamp(560px, calc(100svh - 80px), 760px); background:var(--color-ivory); }
 .home-hero-visual { grid-column:2; grid-row:1; min-height:0; overflow:hidden; }
-.home-hero-visual > img { width:100%; height:100%; object-fit:cover; object-position:65% center; }
+.home-hero-visual { background:#e9e4dc; }
+.home-hero-visual > img { width:100%; height:100%; object-fit:cover; object-position:center 60%; }
+.home-hero-eyebrow { margin-bottom:14px; font-size:12px !important; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--color-gold-700) !important; }
 .home-hero-content { grid-column:1; grid-row:1; display:flex; align-items:center; padding:56px var(--spacing-storefront-gutter); }
 .home-hero-copy { width:100%; max-width:560px; }
 .home-hero-copy h1 { margin:0 0 32px; font-size:clamp(42px,5.3vw,80px); line-height:1.03; letter-spacing:-.035em; font-weight:400; }
@@ -1409,48 +1411,24 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .home-material-section .grid { gap:14px; }
 }
 
-/* Portada con video: la imagen fija pinta primero y el video aparece encima cuando ya corre. */
-@media (max-width:767px) {
-  .home-hero-screen.is-video .home-hero-visual { background:#2a2622; }
-  .home-hero-visual > :is(img, video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 55%; }
-}
-.home-hero-visual > video { opacity:0; transition:opacity 500ms ease; }
-.home-hero-visual > video.is-playing { opacity:1; }
-.home-hero-pause { position:absolute; top:16px; right:16px; z-index:2; display:grid; place-items:center; width:44px; height:44px; border:1px solid rgb(255 255 255 / .35); border-radius:50%; background:rgb(7 23 18 / .45); color:white; backdrop-filter:blur(6px); cursor:pointer; transition:background-color 140ms ease, transform 140ms ease; }
-.home-hero-pause:active { transform:scale(.94); }
-.home-hero-pause:focus-visible { outline:2px solid white; outline-offset:3px; }
-@media (hover:hover) and (pointer:fine) { .home-hero-pause:hover { background:rgb(7 23 18 / .65); } }
 #colecciones { scroll-margin-top:96px; }
 #colecciones:focus { outline:none; }
 
-/* Móvil: el video ocupa toda la pantalla y el nombre, el slogan y el botón van encima, abajo. */
+/* Móvil: la foto arriba a todo el ancho (la cabecera transparente pasa por encima de la pared),
+   y debajo, sobre marfil, el nombre, el lema y la acción, centrados. */
 @media (max-width:767px) {
-  .home-hero-screen { position:relative; display:block; height:calc(100svh - 80px); min-height:520px; max-height:900px; }
-  .home-hero-visual { position:absolute; inset:0; height:auto; }
-  .home-hero-visual::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(180deg, rgb(7 23 18 / 0) 35%, rgb(7 23 18 / .6) 62%, rgb(7 23 18 / .85) 100%); }
-  /* Sube un poco la joya para que el nombre y el botón queden debajo de ella, no encima. */
-  .home-hero-visual > :is(img, video) { inset:-12% 0 auto; height:112%; }
-  .home-hero-content { position:absolute; inset:auto 0 0; z-index:2; padding:0 var(--spacing-storefront-gutter) max(36px, env(safe-area-inset-bottom)); text-align:center; }
-  .home-hero-copy { margin-inline:auto; color:white; }
-  .home-hero-copy h1 { margin-bottom:10px; color:white; font-size:clamp(42px,12vw,56px); }
-  .home-hero-copy > p { margin-inline:auto; font-size:16px; color:rgb(255 255 255 / .9); text-wrap:balance; }
-  .home-hero-actions { align-items:center; margin-top:22px; }
-  .home-hero-actions .luxury-btn-primary { min-width:220px; background:var(--color-ivory); border-color:var(--color-ivory); color:var(--color-forest-900); }
-  .home-hero-actions .shop-text-link { color:white; }
+  .home-hero-screen { display:flex; flex-direction:column; height:auto; min-height:0; margin-top:calc(-1 * var(--site-header-height, 80px)); }
+  .home-hero-visual { height:min(64svh, 125vw); }
+  .home-hero-content { padding:22px var(--spacing-storefront-gutter) 30px; text-align:center; }
+  .home-hero-copy { margin-inline:auto; }
+  .home-hero-eyebrow { margin-bottom:8px; font-size:11px !important; }
+  .home-hero-copy h1 { margin-bottom:10px; font-size:clamp(34px,9.5vw,46px); }
+  .home-hero-copy > p { margin-inline:auto; font-size:15px; text-wrap:balance; }
+  .home-hero-actions { align-items:center; margin-top:18px; gap:4px; }
+  .home-hero-actions .luxury-btn-primary { min-width:220px; }
 }
-@media (prefers-reduced-motion:reduce) { .home-hero-visual > video, .home-hero-pause { transition:none; } }
 
-/* Móvil: el video queda fijo detrás de la página, pausado al bajar, y se desvanece hasta el fondo claro
-   mientras las secciones suben por encima. */
 @media (max-width:767px) {
-  .home-hero-visual.is-backdrop { position:fixed; inset:0 0 auto; z-index:0; height:100svh; min-height:600px; opacity:calc(1 - var(--hero-fade, 0)); will-change:opacity; }
-  .home-hero-visual.is-backdrop.is-gone { visibility:hidden; }
-  .home-hero-visual.is-backdrop .home-hero-pause { top:96px; }
-  .home-hero-visual.is-backdrop.is-scrolled .home-hero-pause { opacity:0; pointer-events:none; }
-  .home-storefront:has(.is-backdrop) > :not(.home-hero-screen) { position:relative; z-index:1; }
-  .home-hero-screen:has(.is-backdrop) .home-hero-content { opacity:max(0, calc(1 - var(--hero-fade, 0) * 1.6)); }
-  .home-hero-screen:has(.is-faded) .home-hero-content { visibility:hidden; }
-
   /* Tarjetas de colección: más espacio para el texto y las pastillas. */
   .home-material-photo-card { grid-template-columns:96px minmax(0,1fr); }
   .home-material-card-copy { padding:14px; }
