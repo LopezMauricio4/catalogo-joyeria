@@ -287,18 +287,18 @@
     grid-area: chips;
     display: flex;
     min-width: 0;
-    gap: 8px;
+    gap: 20px;
     /* La fila llega a los bordes de la pantalla; el primer tipo se alinea con el margen. */
     margin-inline: calc(-1 * var(--catalog-gutter, 16px));
-    padding: 4px var(--catalog-gutter, 16px);
+    padding: 6px var(--catalog-gutter, 16px);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scroll-padding-inline: var(--catalog-gutter, 16px);
     scrollbar-width: none;
-    /* Solo el borde derecho se desvanece: indica que hay más tipos al deslizar. */
-    -webkit-mask-image: linear-gradient(to left, transparent, #000 28px);
-    mask-image: linear-gradient(to left, transparent, #000 28px);
+    /* Los dos bordes se desvanecen: los tipos entran y salen como en una cinta. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 28px), transparent);
     touch-action: pan-x;
   }
   /* Pantallas medianas (560–767 px): cabe todo en una sola línea. */
@@ -313,44 +313,92 @@
     }
   }
   .catalog-toolbar-categories::-webkit-scrollbar { display: none; }
+  /* Tipos como texto, no como botones: la elegida se marca con un hilo dorado debajo. */
   .catalog-toolbar-categories button {
     display: inline-flex;
     flex-shrink: 0;
-    align-items: center;
-    gap: 5px;
-    min-height: 36px;
-    padding: 6px 12px;
-    border: 1px solid var(--color-forest-400);
-    border-radius: 999px;
-    background: var(--color-ivory-soft);
-    color: var(--color-forest-900);
+    align-items: baseline;
+    gap: 4px;
+    min-height: 28px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-ink-muted);
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 400;
+    letter-spacing: .01em;
     white-space: nowrap;
     position: relative;
-    scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms var(--ease-luxury);
+    transition: color 160ms ease-out, opacity 120ms ease-out;
   }
-  /* La pastilla mide 36 px, pero el área táctil llega a 44 px. */
-  .catalog-toolbar-categories button::before { content: ''; position: absolute; inset: -4px 0; }
-  .catalog-toolbar-categories button[aria-pressed='true'] {
-    border-color: var(--color-forest-900);
-    background: var(--color-forest-900);
-    color: var(--color-ivory-soft);
-    font-weight: 600;
+  /* El texto mide 28 px; el área táctil ocupa toda la altura de la fila y el espacio entre tipos. */
+  .catalog-toolbar-categories button::before { content: ''; position: absolute; inset: -6px -10px; }
+  .catalog-toolbar-categories button::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1.5px;
+    background: var(--color-gold-700);
+    transform: scaleX(0);
+    transition: transform 200ms var(--ease-luxury);
   }
-  .catalog-toolbar-categories button .catalog-category-count { margin-left: 0; font-size: 11px; color: var(--color-ink-faint); }
-  .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: rgb(255 253 251 / .75); }
-  .catalog-toolbar-categories button:is(:active, [data-pressed='true']) { transform: scale(.96); }
+  .catalog-toolbar-categories button[aria-pressed='true'] { color: var(--color-forest-900); font-weight: 500; }
+  .catalog-toolbar-categories button[aria-pressed='true']::after { transform: scaleX(1); }
+  .catalog-toolbar-categories button .catalog-category-count { margin-left: 0; font-size: 10px; color: var(--color-ink-faint); font-variant-numeric: tabular-nums; }
+  .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-gold-700); }
+  .catalog-toolbar-categories button:is(:active, [data-pressed='true']) { opacity: .6; }
   .catalog-toolbar-categories button:focus-visible { outline: 2px solid var(--color-gold-700); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .catalog-toolbar-categories button { transition: none; }
-  .catalog-toolbar-categories button:is(:active, [data-pressed='true']) { transform: none; }
+  .catalog-toolbar-categories button, .catalog-toolbar-categories button::after { transition: none; }
 }
 /* En móvil la categoría elegida ya se ve en la barra: no repetirla como etiqueta. */
 @media (max-width: 767px) {
   .catalog-page .catalog-active-filters .catalog-active-category,
   .catalog-page .catalog-active-filters[data-only-category='true'] { display: none; }
 }
+
+/* ---- Material pequeño en la barra fija: aparece cuando el selector grande ya pasó (móvil) ---- */
+.catalog-mini-material { display: none; }
+@media (max-width: 767px) {
+  .catalog-page .catalog-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "filters material count" "chips chips chips"; }
+  .catalog-mini-material:not([hidden]) {
+    grid-area: material;
+    justify-self: center;
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    animation: mini-material-in 160ms ease-out;
+  }
+  .catalog-mini-material button {
+    position: relative;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* Área táctil de 44 px sin agrandar la barra. */
+  .catalog-mini-material button::before { content: ''; position: absolute; inset: -8px -2px; }
+  .catalog-mini-material button[aria-pressed='true'] { background: var(--color-forest-900); color: var(--color-ivory); }
+  .catalog-mini-material button:focus-visible { outline: 2px solid var(--color-gold-700); outline-offset: 2px; }
+  @media (min-width: 560px) {
+    .catalog-page .catalog-toolbar { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "filters material chips count"; }
+  }
+  @media (max-width: 359px) { .catalog-mini-material button { padding: 0 7px; font-size: 11px; } }
+}
+@keyframes mini-material-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .catalog-mini-material:not([hidden]) { animation: none; } }
+@media (max-width: 767px) { .catalog-intro-picker { width: 100%; } }
+/* Mientras la cinta se desliza sola, sin imán: el movimiento queda continuo. */
+.catalog-toolbar-categories.is-gliding { scroll-snap-type: none; }
+.catalog-chip-copy { display: none; }
+@media (max-width: 767px) { .catalog-toolbar-categories .catalog-chip-copy { display: inline-flex; } }

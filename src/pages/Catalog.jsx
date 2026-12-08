@@ -1,5 +1,5 @@
 import { WhatsAppIcon } from '../components/SocialIcon';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import JewelryCard from '../components/JewelryCard';
@@ -40,6 +40,50 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'instant' });
   }, [filters.category, isLoading]);
+  // Ribbon (phones): the jewel types pass slowly in a loop, like a ticker. A second copy of the
+  // list follows the first so the row never runs out. A touch, wheel or key pauses it; it starts
+  // again a few seconds after the hands leave. With reduced motion it never runs.
+  const [ribbon] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const row = chipScroll.current;
+    if (!row || isLoading || !ribbon) return;
+    let frame = 0, resume = 0, last = 0, position = row.scrollLeft, running = false;
+    const speed = 20; // px per second
+    const loopWidth = () => {
+      const first = row.querySelector('button'), copy = row.querySelector('[data-copy]');
+      return first && copy ? copy.offsetLeft - first.offsetLeft : 0;
+    };
+    const step = time => {
+      const loop = loopWidth();
+      // Hidden (computer layout) or nothing to loop: look again later without moving.
+      if (!row.clientWidth || loop <= 0) { last = 0; frame = requestAnimationFrame(step); return; }
+      const delta = last ? Math.min(64, time - last) : 0;
+      last = time;
+      // The browser rounds scrollLeft to whole pixels: keep the exact position apart.
+      position += speed * delta / 1000;
+      if (position >= loop) position -= loop;
+      row.scrollLeft = position;
+      frame = requestAnimationFrame(step);
+    };
+    const start = () => {
+      if (running) return;
+      running = true; last = 0;
+      const loop = loopWidth();
+      position = loop > 0 ? row.scrollLeft % loop : row.scrollLeft;
+      row.classList.add('is-gliding');
+      frame = requestAnimationFrame(step);
+    };
+    const pause = () => {
+      running = false;
+      cancelAnimationFrame(frame); clearTimeout(resume);
+      row.classList.remove('is-gliding');
+      resume = setTimeout(start, 3500);
+    };
+    resume = setTimeout(start, 900);
+    const events = ['pointerdown', 'touchstart', 'wheel', 'focusin', 'keydown'];
+    events.forEach(name => row.addEventListener(name, pause, { passive: true }));
+    return () => { cancelAnimationFrame(frame); clearTimeout(resume); row.classList.remove('is-gliding'); events.forEach(name => row.removeEventListener(name, pause)); };
+  }, [isLoading, filters.material, ribbon]);
   const filtered = useMemo(() => filterProducts(products, readCollectionFilters(params, products)), [products, params]);
   // A search only looks in the chosen material; say so when the other one also has matches.
   const otherMaterial = Object.keys(materialNames).find(key => key !== filters.material);
@@ -57,19 +101,36 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
   }, { replace });
   const reset = () => setParams(resetCollectionFilters(params));
   // Quick category chips inside the sticky toolbar (mobile): one tap, no need to open Filtros.
+  const chipList = [{ key: '', label: 'Todas' }, ...orderedCategories];
   const categoryChips = <div ref={chipScroll} className="catalog-toolbar-categories" role="group" aria-label="Tipo de joya">
-    {[{ key: '', label: 'Todas' }, ...orderedCategories].map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
+    {chipList.map(category => <button type="button" key={category.key} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
+    {/* The ribbon's second pass: it can be tapped, but screen readers and Tab only meet the first. */}
+    {ribbon && chipList.map((category, position) => <button type="button" key={`copy-${category.key}`} className="catalog-chip-copy" data-copy={position === 0 ? '' : undefined} aria-hidden="true" tabIndex={-1} aria-pressed={filters.category === category.key} onClick={() => update({ categoria: category.key })}>{category.label}<span className="catalog-category-count">{categoryCount(category.key)}</span></button>)}
   </div>;
   // Changing material keeps the jewel type only if that material has pieces of it.
   const changeMaterial = material => update({ material, categoria: products.some(product => product.material === material && product.category === filters.category) ? filters.category : '' });
   const materialPicker = <MaterialSegmented value={filters.material} onChange={changeMaterial} />;
+  // Once the big material switch scrolls away, a small copy appears in the sticky bar (phones).
+  const introPicker = useRef(null);
+  const [pickerAway, setPickerAway] = useState(false);
+  useEffect(() => {
+    const node = introPicker.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setPickerAway(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isSearching]);
+  const shortNames = { 'oro-18k': 'Oro 18k', laminado: 'Laminado' };
+  const miniMaterial = <div className="catalog-mini-material" role="group" aria-label="Material" hidden={!pickerAway}>
+    {Object.keys(materialNames).map(key => <button type="button" key={key} data-material={key} aria-pressed={filters.material === key} aria-label={materialNames[key]} onClick={() => changeMaterial(key)}>{shortNames[key] || materialNames[key]}</button>)}
+  </div>;
   return (
     <div className="catalog-page shop-shell" data-material={filters.material} {...pressFeedback}>
       {isSearching && <h1 className="sr-only">Buscar joyas</h1>}
       {!isSearching && <>
       <header className="catalog-intro catalog-material-intro">
         <div><h1>Catálogo de joyas</h1><p className="catalog-material-note">{materialNotes[filters.material]}</p></div>
-        {materialPicker}
+        <div ref={introPicker} className="catalog-intro-picker">{materialPicker}</div>
       </header>
       </>}
 
@@ -90,7 +151,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
       </nav>
 
       <section className="catalog-controls" aria-label="Buscar y filtrar joyas">
-        <div className="catalog-toolbar"><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label></div>{categoryChips}<p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p></div>
+        <div className="catalog-toolbar"><div className="catalog-toolbar-actions"><CatalogFilters filters={filters} products={products} onApply={update} isLoading={isLoading} error={error} /><label className="catalog-sort"><span className="sr-only">Ordenar piezas</span><select value={filters.sort} onChange={event => update({ orden: event.target.value })}>{sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={14} aria-hidden="true" /></label></div>{miniMaterial}{categoryChips}<p role="status" aria-live="polite">{isLoading ? 'Buscando tus próximas favoritas…' : error ? 'Catálogo no disponible' : `${filtered.length} ${filtered.length === 1 ? 'pieza' : 'piezas'}`}</p></div>
         {hasFilters && <div className="catalog-active-filters" aria-label="Filtros aplicados" data-only-category={!filters.search && !advancedCount}>
           {filters.search && <button onClick={() => update({ q: '' })}>“{filters.search}” <X size={13} /><span className="sr-only">Quitar búsqueda</span></button>}
           {filters.category && <button className="catalog-active-category" onClick={() => update({ categoria: '' })}>{categories.find(item => item.key === filters.category)?.label || filters.category}<X size={13} /><span className="sr-only">Quitar categoría</span></button>}

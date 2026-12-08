@@ -102,13 +102,11 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
   }
 }
 @media (max-width: 767px) {
-  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button {
-    border-color: var(--color-forest-300);
-    background: rgb(247 243 238 / .06);
-    color: var(--color-ivory);
-  }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button { color: var(--color-forest-100); }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] { border: 0; background: none; color: var(--color-ivory); }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button::after { background: var(--color-gold-300, #d9bf86); }
   :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button .catalog-category-count { color: var(--color-forest-200); }
-  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-forest-600); }
+  :is(.catalog-page, .product-page)[data-material='laminado'] .catalog-toolbar-categories button[aria-pressed='true'] .catalog-category-count { color: var(--color-gold-300, #d9bf86); }
 }
 
 /* Tarjetas de producto */
@@ -201,3 +199,8 @@ html:has(:is(.catalog-page, .product-page)[data-material='laminado']) { backgrou
 
 /* El panel de Filtros vive dentro de la página: conserva su texto oscuro sobre el vidrio claro. */
 .catalog-page[data-material] .filter-sheet { color: var(--color-ink); }
+
+/* Material pequeño de la barra fija sobre el verde */
+.catalog-page[data-material='laminado'] .catalog-mini-material { border-color: var(--color-forest-300); }
+.catalog-page[data-material='laminado'] .catalog-mini-material button { color: var(--color-forest-100); }
+.catalog-page[data-material='laminado'] .catalog-mini-material button[aria-pressed='true'] { background: var(--color-ivory); color: var(--color-forest-900); }

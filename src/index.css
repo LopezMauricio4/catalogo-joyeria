@@ -1135,17 +1135,18 @@ p {
 .catalog-page .catalog-sort select { padding-right:19px; }
 .catalog-page .catalog-sort > svg { position:absolute; right:0; pointer-events:none; color:var(--color-forest-800); }
 
-.jewel-card[data-material] .jewel-card-info { position:relative; padding:16px 0; }
-.jewel-card h3 { font-size:24px; line-height:1.15; margin-block:6px 8px; }
-.jewel-card-material { font-size:13px; line-height:1.5; letter-spacing:0; text-transform:none; }
-.jewel-card-price { font-size:16px; padding-right:24px; font-variant-numeric:tabular-nums; }
-.jewel-card-price > span { font-size:13px; }
+.jewel-card[data-material] .jewel-card-info { position:relative; padding:10px 0 4px; }
+/* Compact card: name in one line (the rest as …), material, then the price. */
+.jewel-card h3 { font-size:19px; line-height:1.25; margin:0 0 4px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.jewel-card-material { font-size:12px; line-height:1.4; letter-spacing:0; text-transform:none; margin:0 0 2px; }
+.jewel-card-price { font-size:15px; padding-right:24px; font-variant-numeric:tabular-nums; }
+.jewel-card-price > span { font-size:11px; }
 .jewel-card-action { position:absolute; right:10px; bottom:10px; margin:0; min-height:0; }
 @media(max-width:767px) {
-  .jewel-card[data-material] .jewel-card-info { padding:12px 0; }
-  .jewel-card h3 { font-size:22px; }
-  .jewel-card-price { font-size:16px; }
-  .jewel-card-material { font-size:13px; letter-spacing:0; }
+  .jewel-card[data-material] .jewel-card-info { padding:8px 0 2px; }
+  .jewel-card h3 { font-size:17px; }
+  .jewel-card-price { font-size:14px; }
+  .jewel-card-material { font-size:12px; letter-spacing:0; }
   .jewel-card-action { right:8px; bottom:9px; }
 }
 
