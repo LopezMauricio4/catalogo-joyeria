@@ -17,19 +17,19 @@ import { formatCop, plural } from '../utils/adminFormat';
 
 const unitNames = { unidad: 'unidades', par: 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' };
 const stockFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
-const needsReview = item => item.active !== false && Number(item.stock) <= Number(item.minStock);
+const needsReview = item => item.active !== false && Number(item.stock) <= 0;
 
 const categories = ['balines', 'herrajes', 'pasantes', 'cadenas', 'pulseras', 'dijes', 'candongas', 'topos', 'otros'];
 const materials = ['oro', 'oro laminado'];
 const materialLabels = { oro: 'Oro', 'oro laminado': 'Oro laminado' };
 const categoryLabel = value => value ? value.charAt(0).toLocaleUpperCase('es') + value.slice(1) : value;
-const emptyForm = { name: '', category: 'balines', material: 'oro laminado', size: '', lengthCm: '', thicknessMm: '', weightGrams: '', unit: 'unidad', stock: '0', minStock: '0', active: true, unitCost: '0', salePrice: '0' };
+const emptyForm = { name: '', category: 'balines', material: 'oro laminado', size: '', lengthCm: '', thicknessMm: '', weightGrams: '', unit: 'unidad', stock: '0', active: true, unitCost: '0', salePrice: '0' };
 
 // Campos numéricos del insumo: [nombre, mensaje si no es un número válido, exige mayor que cero].
 const numberRules = [
   ['lengthCm', 'La longitud debe ser mayor que cero.', true], ['thicknessMm', 'El grosor debe ser mayor que cero.', true],
   ['weightGrams', 'El peso debe ser mayor que cero.', true], ['stock', 'Las existencias no pueden ser negativas.'],
-  ['minStock', 'El stock mínimo no puede ser negativo.'], ['unitCost', 'El costo no puede ser negativo.'], ['salePrice', 'El precio no puede ser negativo.'],
+  ['unitCost', 'El costo no puede ser negativo.'], ['salePrice', 'El precio no puede ser negativo.'],
 ];
 
 function ItemForm({ item, onSaved, onCancel, onMovement }) {
@@ -69,7 +69,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     numberRules.forEach(([name, message, positive]) => {
       const raw = form[name];
       if (raw === '' || raw === null || raw === undefined) {
-        if (['stock', 'minStock', 'unitCost', 'salePrice'].includes(name) && (name !== 'stock' || !item)) next[name] = 'Escribe una cantidad (puede ser 0).';
+        if (['stock', 'unitCost', 'salePrice'].includes(name) && (name !== 'stock' || !item)) next[name] = 'Escribe una cantidad (puede ser 0).';
         return;
       }
       const value = Number(raw);
@@ -88,7 +88,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     lock.current = true; setBusy(true);
     try {
       const data = new FormData();
-      ['name', 'category', 'material', 'size', 'lengthCm', 'thicknessMm', 'weightGrams', 'unit', ...(!item ? ['stock'] : []), 'minStock', 'active', 'unitCost', 'salePrice'].forEach(key => data.append(key, form[key] ?? ''));
+      ['name', 'category', 'material', 'size', 'lengthCm', 'thicknessMm', 'weightGrams', 'unit', ...(!item ? ['stock'] : []), 'active', 'unitCost', 'salePrice'].forEach(key => data.append(key, form[key] ?? ''));
       if (file) data.append('imagenes', file);
       const saved = item ? await updateInventoryItem(item.id, data) : await createInventoryItem(data);
       showToast(item ? 'Artículo actualizado' : 'Artículo creado', 'success'); onSaved(saved);
@@ -117,7 +117,6 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     </div>}
     <div className="inventory-fields inventory-fields-three">
       {!item && numberField('stock', <>Stock inicial <small>{unitName}</small></>, { step: '0.001' })}
-      {numberField('minStock', <>Stock mínimo <small>{unitName}</small></>, { step: '0.001' })}
       {numberField('unitCost', <>Costo unitario <small>COP</small></>, { step: '0.01' })}
       {numberField('salePrice', <>Precio de venta <small>COP</small></>, { step: '0.01' })}
     </div>
@@ -174,7 +173,7 @@ export default function InventoryPage() {
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
         { label: 'Categoría', value: category, onChange: setCategory, weight: 0.85, options: [['', 'Tipo'], ...categories.map(key => [key, `${categoryLabel(key)} (${counts.category(key)})`])] },
-        { label: 'Estado', value: status, onChange: setStatus, weight: 1.05, options: [['all', 'Estado'], ['review', `Por reponer (${counts.status('review')})`], ['inactive', `Inactivos (${counts.status('inactive')})`]] },
+        { label: 'Estado', value: status, onChange: setStatus, weight: 1.05, options: [['all', 'Estado'], ['review', `Agotados (${counts.status('review')})`], ['inactive', `Inactivos (${counts.status('inactive')})`]] },
       ]} />
       {!loading && !loadError && items.length > 0 && <dl className="sales-month inventory-summary is-two" aria-label="Valor del inventario">
         <div><dt>Valor a costo{filteredView && <small> · según filtros</small>}</dt><dd>{formatCop(value.cost / 100)}</dd></div>

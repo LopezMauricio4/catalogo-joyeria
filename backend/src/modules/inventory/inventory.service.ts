@@ -133,7 +133,11 @@ export class InventoryService {
       if (resultingStock.isNegative()) throw new InventoryError('El movimiento no puede dejar el stock en negativo.');
       const unitCost = input.unitCost === undefined || input.unitCost === '' ? item.unitCost : new Prisma.Decimal(parseNumber(input.unitCost, 'El costo unitario'));
       const movement = await transaction.inventoryMovement.create({ data: { itemId: id, type, quantity: signedQuantity, previousStock: item.stock, resultingStock, unitCost, note: String(input.note ?? '').trim() || null, createdBy } });
-      const updated = await transaction.inventoryItem.update({ where: { id }, data: { stock: resultingStock, unitCost: type === 'PURCHASE' ? unitCost : item.unitCost } });
+      // A purchase at a different price averages with what is already in stock, weighted by quantity.
+      const averageCost = type === 'PURCHASE' && item.stock.gt(0)
+        ? item.stock.mul(item.unitCost).add(signedQuantity.mul(unitCost)).div(resultingStock).toDecimalPlaces(2)
+        : unitCost;
+      const updated = await transaction.inventoryItem.update({ where: { id }, data: { stock: resultingStock, unitCost: type === 'PURCHASE' ? averageCost : item.unitCost } });
       return { item: updated, movement };
     });
   }

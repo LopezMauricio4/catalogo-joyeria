@@ -5,11 +5,11 @@ import { formatCop } from '../utils/adminFormat';
 const quantity = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
 const unitNames = { unidad: 'und.', par: 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' };
 // Only states that need attention get a badge on the photo.
-const statuses = { inactive: 'Inactivo', empty: 'Agotado', low: 'Stock bajo' };
+const statuses = { inactive: 'Inactivo', empty: 'Agotado' };
 
 /** Inventory item as a catalog tile: photo first, then name, stock and sale price. Tapping opens the editor. */
 export default function InventoryCard({ item, onEdit }) {
-  const status = item.active === false ? 'inactive' : Number(item.stock) <= 0 ? 'empty' : Number(item.stock) <= Number(item.minStock) ? 'low' : 'available';
+  const status = item.active === false ? 'inactive' : Number(item.stock) <= 0 ? 'empty' : 'available';
   const name = inventoryName(item);
   const edit = () => onEdit(item);
 
