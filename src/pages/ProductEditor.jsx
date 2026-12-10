@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDraftState } from "../hooks/useDraftState";
 import { clearDrafts, readDraft, writeDraft } from "../utils/formDraft";
-import { ArrowLeft, Loader2, Save, Star } from "lucide-react";
+import { ArrowLeft, ImagePlus, Loader2, Save, Star } from "lucide-react";
 import { useToast } from "../hooks/useToast";
 import { categories, materialLabels } from "../data/mockProducts";
 import AdminFormSections from '../components/AdminFormSections';
@@ -153,7 +153,23 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
         <section className="product-editor-card">
           {editingId && <p className="product-editor-note">{product.visible ? "Visible en el catálogo." : "Oculto: guardar cambios no lo publicará."}</p>}
           <form ref={formRef} onSubmit={handleSubmit} noValidate><fieldset disabled={isSaving} className="product-editor-fields">
-<AdminFormSections labels={["Datos básicos", "Categoría y precio", "Fotos"]}><div>
+<AdminFormSections labels={["Fotos", "Datos básicos", "Categoría y precio"]}><div>
+            <div className="product-editor-section photo-strip-section">
+            <div className="photo-strip">
+              {gallery.length > 0 && <ProductGalleryEditor images={gallery} onChange={updater => { setGallery(updater); clearError('images'); }} />}
+              {imageCount < 5 && <label className={`photo-add${imageCount ? '' : ' is-empty'}`}>
+                <ImagePlus size={24} aria-hidden="true" /><span>{imageCount ? 'Agregar' : 'Agregar fotos'}</span>
+                <input name="images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={handleFileChange} className="sr-only" {...fieldProps(errors, 'images', 'images-count')} />
+              </label>}
+            </div>
+            <p id="images-count" className="photo-strip-count" role="status">Fotos: {imageCount}/5</p>
+            <FieldError id="images-error" message={errors.images} />
+            <label className="product-editor-field photo-link-field">
+              <span>Imagen por enlace <span className="admin-optional">(opcional)</span></span>
+              <input name="image" type="url" inputMode="url" value={form.image} onChange={handleChange} placeholder="https://…" />
+            </label>
+            </div>
+</div><div>
             <div className="product-editor-section">
             <div className="grid gap-5 md:grid-cols-2">
               <label className="product-editor-field">
@@ -260,37 +276,6 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
                 <span><strong><Star className="inline h-4 w-4 text-gold-500" aria-hidden="true" /> Destacado</strong></span>
               </label>
 </section>
-</div><div>
-            <div className="product-editor-section">
-            <label className="product-editor-field">
-              <span>{editingId ? 'Agregar imagen por URL' : 'Imagen por URL'} <span className="admin-optional">(opcional)</span></span>
-              <input
-                name="image"
-                type="url"
-                inputMode="url"
-                value={form.image}
-                onChange={handleChange}
-                placeholder="https://images.unsplash.com/..."
-              />
-            </label>
-
-            <label className="product-editor-field">
-              Imágenes del producto (máximo 5)
-              <input
-                name="images"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                multiple
-                onChange={handleFileChange}
-                className="product-editor-file-input block w-full"
-                {...fieldProps(errors, 'images', 'images-count')}
-              />
-            </label>
-            {gallery.length > 0 && <ProductGalleryEditor images={gallery} onChange={updater => { setGallery(updater); clearError('images'); }} />}
-            <FieldError id="images-error" message={errors.images} />
-            <p id="images-count" className="text-sm text-ink-muted" role="status">{imageCount}/5 imágenes en el producto.</p>
-            </div>
-
 </div></AdminFormSections>
             {formError && (
               <p role="alert" className="product-editor-error">

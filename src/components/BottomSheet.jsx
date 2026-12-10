@@ -7,7 +7,7 @@ import '../styles/mobile-filters.css';
  * Native modal focus management, with an interruptible spring on the grab handle.
  * side="left" / "right" turn it into a drawer that slides in from that edge on every screen size.
  */
-export default function BottomSheet({ id, open, onClose, title, children, className = '', closeLabel = 'Cerrar filtros', mobileBreakpoint = 767, returnFocusSelector, dismissible = true, side = 'bottom' }) {
+export default function BottomSheet({ id, open, onClose, title, children, className = '', closeLabel = 'Cerrar filtros', mobileBreakpoint = 767, returnFocusSelector, dismissible = true, confirmClose, side = 'bottom' }) {
   const fromLeft = side === 'left';
   const fromRight = side === 'right';
   const sideways = fromLeft || fromRight;
@@ -18,7 +18,8 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
   const motion = useRef({ y: 0, velocity: 0, frame: 0, drag: null, moved: false });
   const closeHandler = useRef(onClose);
   const canDismiss = useRef(dismissible);
-  useEffect(() => { closeHandler.current = onClose; canDismiss.current = dismissible; }, [onClose, dismissible]);
+  const confirmRef = useRef(confirmClose);
+  useEffect(() => { closeHandler.current = onClose; canDismiss.current = dismissible; confirmRef.current = confirmClose; }, [onClose, dismissible, confirmClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -79,7 +80,8 @@ export default function BottomSheet({ id, open, onClose, title, children, classN
       state.frame = requestAnimationFrame(tick);
     };
     state.close = () => {
-      if (!canDismiss.current) { state.animateTo(0); return; }
+      // confirmClose lets a form with unsaved changes ask first; saying no keeps the sheet open.
+      if (!canDismiss.current || (confirmRef.current && !confirmRef.current())) { state.animateTo(0); return; }
       state.animateTo(fromLeft ? -(extent() + 24) : fromRight ? extent() + 24 : mobile.matches ? dialog.offsetHeight + 24 : 20, () => { if (canDismiss.current) closeHandler.current(); else state.animateTo(0); });
     };
     state.animateTo(0);

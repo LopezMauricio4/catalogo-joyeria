@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, X } from 'lucide-react';
 import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
 import ProductImage from '../components/ProductImage';
 import InventoryCard from '../components/InventoryCard';
 import InventoryMovementForm from '../components/InventoryMovementForm';
+import BottomSheet from '../components/BottomSheet';
 import { useDraftState } from '../hooks/useDraftState';
 import { clearDrafts } from '../utils/formDraft';
 import AdminFormSections from '../components/AdminFormSections';
@@ -80,7 +81,8 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     if (item) delete next.stock;
     return next;
   };
-  const cancel = () => { if (busy) return; if (!dirty || window.confirm('¿Descartar los cambios del insumo? Se perderá lo que escribiste.')) onCancel(); };
+  const confirmDiscard = () => !dirty || window.confirm('¿Descartar los cambios del insumo? Se perderá lo que escribiste.');
+  const cancel = () => { if (busy) return; if (confirmDiscard()) onCancel(); };
   const submit = async event => {
     event.preventDefault(); if (lock.current) return;
     setFormError('');
@@ -98,10 +100,21 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     finally { lock.current = false; setBusy(false); }
   };
   const numberField = (name, label, { help, ...props } = {}, helpId) => <label className="inventory-field"><span>{label}</span><input type="number" inputMode="decimal" min="0" name={name} value={form[name] ?? ''} onChange={update} {...props} {...fieldProps(errors, name, helpId)} />{help}<FieldError id={`${name}-error`} message={errors[name]} /></label>;
-  return <><form ref={formRef} className="inventory-form admin-form-compact" onSubmit={submit} noValidate>
-    <div className="inventory-form-header"><div><h2>{item ? item.name : 'Agregar insumo'}</h2></div></div>
+  return <BottomSheet open onClose={onCancel} confirmClose={confirmDiscard} dismissible={!busy} title={item ? item.name : 'Agregar insumo'} closeLabel="Cerrar formulario" className="admin-operation-sheet inventory-item-sheet">
+  <div className="inventory-item-sheet-body">
+  <form ref={formRef} className="inventory-form admin-form-compact" onSubmit={submit} noValidate>
     <fieldset disabled={busy} className="inventory-form-fields">
-    <AdminFormSections labels={["Datos y variantes", "Existencias y precios", "Foto"]}>
+    <AdminFormSections labels={["Foto", "Datos y variantes", "Existencias y precios"]}>
+    <div className="inventory-form-section"><div className="photo-strip">
+      {(preview || item?.image) && <div className="photo-strip-tile">
+        {preview ? <img src={preview} alt="Foto nueva seleccionada" /> : <ProductImage src={item.image} alt={item.name} />}
+        {preview && <button type="button" className="editor-image-remove" aria-label="Quitar foto nueva" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ''; }}><X size={16} aria-hidden="true" /></button>}
+      </div>}
+      <label className={`photo-add${preview || item?.image ? '' : ' is-empty'}`}>
+        <ImagePlus size={24} aria-hidden="true" /><span>{preview || item?.image ? 'Cambiar foto' : 'Agregar foto'}</span>
+        <input ref={fileRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} />
+      </label>
+    </div></div>
     <div className="inventory-form-section"><div className="inventory-fields inventory-fields-three">
       <label className="inventory-field"><span>Nombre</span><input required name="name" value={form.name} onChange={update} maxLength={150} autoComplete="off" placeholder="Ej. Balín" {...fieldProps(errors, 'name')} /><FieldError id="name-error" message={errors.name} /></label>
       <label className="inventory-field"><span>Categoría</span><select name="category" value={form.category} onChange={update}>{categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}</select></label>
@@ -124,16 +137,14 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     </div>
     <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} /><span><strong>Artículo activo</strong></span></label>
     </div>
-    <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía <span className="admin-optional">(opcional)</span></span><input ref={fileRef} className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
-      {preview ? <div className="inventory-photo-preview"><img src={preview} alt="Foto nueva seleccionada" className="inventory-current-image" /><button type="button" className="admin-text-link" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ''; }}>Quitar foto nueva</button></div>
-        : item?.image && <ProductImage src={item.image} alt={item.name} className="inventory-current-image" />}</div>
     </AdminFormSections>
     </fieldset>
     {formError && <p role="alert" className="product-editor-error mt-4">{formError}</p>}
     <div className="inventory-form-actions"><button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div>
   </form>
   {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
-  </>;
+  </div>
+  </BottomSheet>;
 }
 
 export default function InventoryPage() {
@@ -177,8 +188,9 @@ export default function InventoryPage() {
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
-    <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>{editing === undefined && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div>}</div>
-    {editing !== undefined ? <ItemForm item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
+    <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
+    {editing !== undefined && <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} />}
+    <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
         { label: 'Categoría', value: category, onChange: setCategory, weight: 0.85, options: [['', 'Tipo'], ...categories.map(key => [key, `${categoryLabel(key)} (${counts.category(key)})`])] },
@@ -193,7 +205,7 @@ export default function InventoryPage() {
         : loading ? <div className="inventory-tile-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="inventory-tile is-placeholder"><span className="inventory-tile-photo" /></div>)}</div>
         : filtered.length ? <ul className="inventory-tile-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} />)}</ul>
         : <div className="admin-block-empty"><p>{items.length ? 'Ningún artículo coincide con estos filtros.' : 'Todavía no hay artículos en el inventario.'}</p>{items.length ? <button type="button" className="admin-text-link" onClick={() => { setSearch(''); setCategory(''); setMaterial(''); setStatus('all'); }}>Quitar filtros</button> : <button type="button" className="admin-text-link" onClick={() => setEditing(null)}>Agregar el primero</button>}</div>}
-    </>}
+    </>
     {movement.item && <InventoryMovementForm key={movement.item.id} item={movement.item} initialType={movement.type} onSave={submitMovement} onClose={() => setMovement({ item: null })} />}
   </section>;
 }

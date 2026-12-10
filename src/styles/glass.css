@@ -56,6 +56,22 @@
   .navigation-sheet .mobile-menu-account { background: rgb(238 244 241 / .55); border-top: 1px solid rgb(11 37 27 / .08); }
   .filter-sheet:is(.navigation-sheet, .account-sheet) .filter-sheet-close { background: rgb(255 253 251 / .6); box-shadow: var(--glass-shine); }
 
+  /* Administración: solo la ventana del artículo de inventario, que flota sobre la lista. */
+  .filter-sheet.inventory-item-sheet {
+    background: var(--glass-light);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+  .filter-sheet.inventory-item-sheet::backdrop { background: rgb(7 23 18 / calc(var(--sheet-scrim, .4) * .55)); }
+  .inventory-item-sheet .filter-sheet-close { background: rgb(255 253 251 / .6); box-shadow: var(--glass-shine); }
+  .inventory-item-sheet .inventory-form-actions {
+    background: rgb(255 253 251 / .72);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-top-color: rgb(11 37 27 / .08);
+  }
+
   /* Ventanas de confirmación de la tienda (no las del administrador). */
   body:not(:has(.admin-page, .product-editor-page)) .shop-dialog {
     background: var(--glass-light-strong);
