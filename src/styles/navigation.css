@@ -17,7 +17,15 @@
 .account-menu-admin a, .account-menu-link { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; padding:12px 16px; font-size:16px; color:var(--color-ink); border-radius:8px; background:var(--color-forest-50); }
 .account-menu-link { margin-bottom:24px; }
 .navigation-sheet-content { display:flex; flex-direction:column; min-height:0; flex:1; }
-.mobile-menu-links { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 24px 24px; }
+.mobile-menu-scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.mobile-menu-links { padding:16px 24px 24px; }
+.mobile-menu-admin { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:16px 24px 8px; }
+.mobile-menu-links + .mobile-menu-admin { padding-top:0; padding-bottom:24px; }
+.mobile-menu-admin h3 { grid-column:1 / -1; margin:0 0 2px; padding-inline:4px; font-family:var(--font-sans); font-size:14px; font-weight:600; color:var(--color-ink-muted); }
+.mobile-menu-admin a { display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:12px 14px; border-radius:8px; background:var(--color-forest-50); font-size:16px; color:var(--color-ink); transition:background-color 120ms ease; }
+.mobile-menu-admin a:active { background:#dfe9e4; }
+.mobile-menu-admin a[aria-current='page'] { background:var(--color-forest-900); color:var(--color-ivory-soft); font-weight:600; }
+.mobile-menu-admin a:focus-visible { outline:2px solid var(--color-forest-800); outline-offset:2px; }
 .mobile-menu-links > a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:12px 16px; border-radius:8px; font-family:var(--font-display); font-size:28px; line-height:1.2; color:var(--color-ink); }
 .mobile-menu-links > a[aria-current='page'] { background:var(--color-forest-50); font-weight:600; }
 .mobile-menu-links .mobile-catalog-row { min-height:56px; color:var(--color-ink); }
@@ -52,7 +60,7 @@
 }
 @media (max-width:359px) {
   .mobile-navigation-brand { font-size:22px; letter-spacing:.1em; }
-  .mobile-menu-links, .mobile-menu-account { padding-inline:20px; }
+  .mobile-menu-links, .mobile-menu-account, .mobile-menu-admin { padding-inline:20px; }
   .navigation-sheet .filter-sheet-heading { padding-inline:20px; }
   .navigation-sheet .filter-sheet-heading h2 { font-size:28px; }
 }

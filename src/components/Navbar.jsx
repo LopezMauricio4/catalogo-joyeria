@@ -9,6 +9,7 @@ import AccountMenu from './AccountMenu';
 import usePressFeedback from '../hooks/usePressFeedback';
 import { catalogSearchParams } from '../utils/catalog';
 import { openCartDrawer } from '../utils/cartDrawer';
+import { adminSections } from '../utils/adminSections';
 import '../styles/navigation.css';
 
 export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cartCount = 0 }) {
@@ -25,6 +26,8 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
   const isSearchOpen = searchOpen && location.pathname === '/catalogo';
   const isSearchEmpty = !(new URLSearchParams(location.search).get('q') || '').trim();
   const isLoggedIn = user && user.role !== 'guest';
+  const isAdmin = user?.role === 'admin';
+  const inAdmin = location.pathname.startsWith('/admin');
   const closeMenu = useCallback(() => setPanel(current => current === 'menu' ? null : current), []);
   const closeAccount = useCallback(() => setPanel(current => current === 'account' ? null : current), []);
   const openPanel = name => {
@@ -91,6 +94,10 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
   }, [isSearchOpen, isSearchEmpty, setSearchOpen]);
 
   const searchButton = <button type="button" className="nav-icon-button" aria-label="Buscar joyas" aria-expanded={isSearchOpen} aria-controls={isSearchOpen ? 'header-search' : undefined} onClick={toggleSearch}><Search size={21} strokeWidth={1.7} aria-hidden="true" /></button>;
+  const adminMenu = <nav className="mobile-menu-admin" aria-labelledby="mobile-menu-admin-title">
+    <h3 id="mobile-menu-admin-title">Administración</h3>
+    {adminSections.map(({ to, label, Icon }) => <Link key={to} to={to} onClick={closeMenu} aria-current={location.pathname === to ? 'page' : undefined}><Icon size={20} aria-hidden="true" />{label}</Link>)}
+  </nav>;
   const cartButton = <Link to="/carrito" onClick={openCartDrawer} aria-haspopup="dialog" className="nav-icon-button cart-nav-link" aria-current={location.pathname === '/carrito' ? 'page' : undefined} aria-label={`Carrito, ${cartCount} ${cartCount === 1 ? 'pieza' : 'piezas'}`}><ShoppingCart size={21} strokeWidth={1.7} aria-hidden="true" />{cartCount > 0 && <span className="cart-count">{cartCount > 99 ? '99+' : cartCount}</span>}</Link>;
   const accountButton = <button type="button" className="nav-icon-button" aria-label="Abrir cuenta" aria-haspopup="dialog" aria-expanded={panel === 'account'} aria-controls="account-panel" onClick={() => openPanel('account')}><UserRound size={21} strokeWidth={1.7} aria-hidden="true" /></button>;
 
@@ -118,12 +125,16 @@ export default function Navbar({ user, onLogout, searchOpen, setSearchOpen, cart
 
     <BottomSheet id="mobile-menu" open={panel === 'menu'} onClose={closeMenu} title="Explora Alpez" closeLabel="Cerrar menú" className="navigation-sheet" mobileBreakpoint={1023} side="left">
       <div className="navigation-sheet-content">
+        <div className="mobile-menu-scroll">
+        {isAdmin && inAdmin && adminMenu}
         <nav className="mobile-menu-links" aria-label="Navegación móvil">
           <ShopNavLink to="/" onClick={closeMenu}>Inicio <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
           <MobileCatalogMenu onNavigate={closeMenu} />
           <ShopNavLink to="/carrito" onClick={event => { closeMenu(); openCartDrawer(event); }}>Mi carrito <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
           <ShopNavLink to="/garantias-y-cambios" onClick={closeMenu}>Garantías y cambios <ArrowRight size={18} aria-hidden="true" /></ShopNavLink>
         </nav>
+        {isAdmin && !inAdmin && adminMenu}
+        </div>
         <div className="mobile-menu-account">
           <p>{isLoggedIn ? `Hola, ${user.userName || 'bienvenido'}` : 'Tu cuenta en Alpez'}</p>
           {isLoggedIn ? <button type="button" className="navigation-action navigation-action-primary" onClick={() => setPanel('account')}>Ver mi cuenta <UserRound size={18} aria-hidden="true" /></button> : <>
