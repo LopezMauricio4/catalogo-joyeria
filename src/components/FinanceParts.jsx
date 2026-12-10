@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useDraftState } from '../hooks/useDraftState';
 import { ArrowLeftRight, Loader2, PackagePlus, Receipt, Trash2 } from 'lucide-react';
 import ArticleSearch from './ArticleSearch';
 import FieldError from './FieldError';
@@ -80,7 +81,7 @@ function AmountField({ id, label, value, onChange, errors, name = 'amount', plac
 }
 
 export function ExpenseForm({ categories, services, onSaved }) {
-  const [values, setValues] = useState({ category: categories[0], description: '', amount: '' });
+  const [values, setValues] = useDraftState('expense:form', { category: categories[0], description: '', amount: '' });
   const { form, errors, failure, busy, submit, clear } = useMoneyForm(
     () => (parseAmount(values.amount) > 0 ? {} : { amount: 'Escribe cuánto gastaste.' }),
     requestKey => services.createExpense({ requestKey, category: values.category, description: values.description, amount: String(parseAmount(values.amount)) }),
@@ -101,7 +102,7 @@ export function ExpenseForm({ categories, services, onSaved }) {
 
 export function ReinvestmentForm({ items, services, onSaved }) {
   const picker = useRef(null);
-  const [values, setValues] = useState({ article: '', quantity: '', unitCost: '', note: '' });
+  const [values, setValues] = useDraftState('reinvest:form', { article: '', quantity: '', unitCost: '', note: '' });
   const item = items.find(entry => entry.id === values.article);
   const quantity = Number(String(values.quantity).replace(',', '.'));
   const unitCost = parseAmount(values.unitCost);
@@ -147,7 +148,7 @@ export function ReinvestmentForm({ items, services, onSaved }) {
 }
 
 export function TransferForm({ people, balance, services, onSaved }) {
-  const [values, setValues] = useState({ toUserId: '', sendAmount: '', note: '' });
+  const [values, setValues] = useDraftState('transfer:form', { toUserId: '', sendAmount: '', note: '' });
   const to = values.toUserId || people[0]?.userId || '';
   const { form, errors, failure, busy, submit, clear } = useMoneyForm(
     () => {

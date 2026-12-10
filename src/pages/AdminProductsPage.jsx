@@ -10,13 +10,17 @@ import { plural } from '../utils/adminFormat';
 import ProductImage from '../components/ProductImage';
 import BottomSheet from '../components/BottomSheet';
 import ProductEditor from './ProductEditor';
+import { useDraftState } from '../hooks/useDraftState';
+import { clearDrafts } from '../utils/formDraft';
 import AdminNavigation from '../components/AdminNavigation';
 
 export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVisibilityChange, loadProducts = fetchAdminProducts }) {
   const { showToast } = useToast();
   const [products, setProducts] = useState([]);
-  const [view, setView] = useState('products');
-  const [editing, setEditing] = useState(null);
+  const [open, setOpen] = useDraftState('products:open', null);
+  const view = open ? 'editor' : 'products';
+  const editing = open?.product || null;
+  const closeEditor = () => { setOpen(null); clearDrafts('product:'); };
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [material, setMaterial] = useState('');
@@ -50,7 +54,7 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
   ), [products, filter, material, category, search]);
   const replaceProduct = saved => setProducts(items => items.some(item => item.id === saved.id)
     ? items.map(item => item.id === saved.id ? saved : item) : [saved, ...items]);
-  const edit = product => { listScroll.current = window.scrollY; setEditing(product); setView('editor'); };
+  const edit = product => { listScroll.current = window.scrollY; setOpen({ product: product || null }); };
   const mutate = async operation => {
     if (actionLock.current) return;
     actionLock.current = true; setBusy(true);
@@ -71,7 +75,7 @@ export default function AdminProductsPage({ onSaveProduct, onDeleteProduct, onVi
   if (view === 'editor') return <ProductEditor key={editing?.id || 'new'} product={editing}
     onSaveProduct={async (payload, id) => {
       replaceProduct(await onSaveProduct(payload, id));
-    }} onCancel={() => setView('products')} />;
+    }} onCancel={closeEditor} />;
   // Counts for the chips: each one ignores its own filter, so it says what choosing it would show.
   const matches = (product, skip) => (skip === 'visibility' || filter === 'all' || product.visible === (filter === 'visible')) &&
     (!material || product.material === material) && (skip === 'category' || !category || product.category === category) &&

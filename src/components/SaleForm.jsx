@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDraftState } from '../hooks/useDraftState';
 import { inventoryName } from '../utils/inventoryName';
 import { formatCop as money } from '../utils/adminFormat';
 import FieldError from './FieldError';
@@ -16,9 +17,9 @@ export default function SaleForm({ onSaved, onCancel, services }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const requestKey = useRef(crypto.randomUUID());
-  const [form, setForm] = useState({ customerName: '', customerPhone: '', occurredAt: localNow(), note: '', total: '' });
-  const [draft, setDraft] = useState({ id: '', quantity: '1' });
-  const [lines, setLines] = useState([]);
+  const [form, setForm] = useDraftState('sale:form', { customerName: '', customerPhone: '', occurredAt: localNow(), note: '', total: '' });
+  const [draft, setDraft] = useDraftState('sale:pick', { id: '', quantity: '1' });
+  const [lines, setLines] = useDraftState('sale:lines', []);
   const picker = useRef(null);
   useEffect(() => {
     const controller = new AbortController();

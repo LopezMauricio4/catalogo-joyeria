@@ -8,6 +8,7 @@ import CartDrawer from './components/CartDrawer';
 import Home from "./pages/Home";
 import { createProduct, updateProduct, deleteProduct, fetchProducts, setProductVisibility } from "./services/productApi";
 import { mapSupabaseUser, signOut } from "./services/authApi";
+import { clearDrafts } from "./utils/formDraft";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { useToast } from "./hooks/useToast";
 import { rememberCatalog } from './utils/lastCatalog';
@@ -143,6 +144,7 @@ function App() {
     setProducts((items) => items.filter((item) => item.id !== id));
   };
   const handleLogout = async () => {
+    clearDrafts();
     try { await signOut(); }
     catch (error) { showToast(error.message || "No se pudo cerrar sesión.", "error"); }
   };

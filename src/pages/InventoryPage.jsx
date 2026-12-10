@@ -6,6 +6,8 @@ import { addInventoryMovement, createInventoryItem, fetchInventory, updateInvent
 import ProductImage from '../components/ProductImage';
 import InventoryCard from '../components/InventoryCard';
 import InventoryMovementForm from '../components/InventoryMovementForm';
+import { useDraftState } from '../hooks/useDraftState';
+import { clearDrafts } from '../utils/formDraft';
 import AdminFormSections from '../components/AdminFormSections';
 import AdminNavigation from '../components/AdminNavigation';
 import FieldError from '../components/FieldError';
@@ -35,7 +37,7 @@ const numberRules = [
 function ItemForm({ item, onSaved, onCancel, onMovement }) {
   const { showToast } = useToast();
   const [initialForm] = useState(() => item ? { ...emptyForm, ...item } : emptyForm);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useDraftState(`inventory:item:${item?.id || 'new'}`, initialForm);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -137,7 +139,14 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
 export default function InventoryPage() {
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
-  const [editing, setEditing] = useState(undefined);
+  // undefined = list, null = new article, an item = editing it; kept while moving between sections.
+  const [open, setOpen] = useDraftState('inventory:open', null);
+  const editing = open ? open.item : undefined;
+  const setEditing = value => setOpen(previous => {
+    const next = typeof value === 'function' ? value(previous ? previous.item : undefined) : value;
+    return next === undefined ? null : { item: next };
+  });
+  const closeForm = () => { setOpen(null); clearDrafts('inventory:item:'); };
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [material, setMaterial] = useState('');
@@ -163,13 +172,13 @@ export default function InventoryPage() {
     sale: sum.sale + Math.round(Number(item.stock) * Number(item.salePrice) * 100),
   }), { cost: 0, sale: 0 });
   const filteredView = filtered.length !== items.length;
-  const saved = item => { setItems(current => current.some(value => value.id === item.id) ? current.map(value => value.id === item.id ? item : value) : [item, ...current]); setEditing(undefined); };
+  const saved = item => { setItems(current => current.some(value => value.id === item.id) ? current.map(value => value.id === item.id ? item : value) : [item, ...current]); closeForm(); };
   const openMovement = (item, type) => setMovement({ item, type, quantity: '', note: '' });
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
     <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>{editing === undefined && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div>}</div>
-    {editing !== undefined ? <ItemForm item={editing} onMovement={openMovement} onSaved={saved} onCancel={() => setEditing(undefined)} /> : <>
+    {editing !== undefined ? <ItemForm item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
         { label: 'Categoría', value: category, onChange: setCategory, weight: 0.85, options: [['', 'Tipo'], ...categories.map(key => [key, `${categoryLabel(key)} (${counts.category(key)})`])] },

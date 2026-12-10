@@ -4,6 +4,8 @@ import AdminFilterRow from '../components/AdminFilterRow';
 import AdminNavigation from '../components/AdminNavigation';
 import { fetchSales, createSale } from '../services/salesApi';
 import SaleForm from '../components/SaleForm';
+import { useDraftState } from '../hooks/useDraftState';
+import { clearDrafts } from '../utils/formDraft';
 import { fetchInventory } from '../services/inventoryApi';
 import { useToast } from '../hooks/useToast';
 
@@ -20,7 +22,8 @@ const defaultServices = { fetchSales, createSale, fetchInventory };
 
 export default function SalesPage({ services = defaultServices }) {
   const { showToast } = useToast();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAddingState] = useDraftState('sales:open', false);
+  const setAdding = value => { setAddingState(value); if (!value) clearDrafts('sale:'); };
   const [data, setData] = useState({ sales: [], pages: 1, total: 0 });
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');

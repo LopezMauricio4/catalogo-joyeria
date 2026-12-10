@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDraftState } from "../hooks/useDraftState";
+import { clearDrafts, readDraft, writeDraft } from "../utils/formDraft";
 import { ArrowLeft, Loader2, Save, Star } from "lucide-react";
 import { useToast } from "../hooks/useToast";
 import { categories, materialLabels } from "../data/mockProducts";
@@ -29,13 +31,21 @@ const emptyProduct = {
 const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
   const { showToast } = useToast();
   const [initialForm] = useState(() => product ? { ...product, image: '', price: String(product.price), ...readProductDisclosure(product.features) } : emptyProduct);
-  const [form, setForm] = useState(initialForm);
   const editingId = product?.id;
+  const draftKey = `product:${editingId || 'new'}`;
+  const [form, setForm] = useDraftState(`${draftKey}:form`, initialForm);
   const needsMeasurements = ['cadenas', 'pulseras'].includes(form.category);
   const formRef = useRef(null);
 
-  const [gallery, setGallery] = useState(() => [...new Set([product?.image, ...(product?.images || [])].filter(Boolean))].map((src, index) => ({ id: 'existing:' + index, src })));
-  const [initialGallery] = useState(() => gallery.map(image => image.id).join('|'));
+  const [startGallery] = useState(() => [...new Set([product?.image, ...(product?.images || [])].filter(Boolean))].map((src, index) => ({ id: 'existing:' + index, src })));
+  const initialGallery = startGallery.map(image => image.id).join('|');
+  // Photos already uploaded keep their order in the draft; files picked from the phone cannot be kept.
+  const [gallery, setGallery] = useState(() => readDraft(`${draftKey}:gallery`) ?? startGallery);
+  useEffect(() => {
+    const kept = gallery.filter(image => image.src);
+    if (kept.map(image => image.id).join('|') === initialGallery) clearDrafts(`${draftKey}:gallery`);
+    else writeDraft(`${draftKey}:gallery`, kept);
+  }, [gallery, draftKey, initialGallery]);
   const selectedFiles = gallery.filter(image => image.file).map(image => image.file);
   const existingImages = gallery.filter(image => image.src).map(image => image.src);
   const originalImages = [...new Set([product?.image, ...(product?.images || [])].filter(Boolean))];
