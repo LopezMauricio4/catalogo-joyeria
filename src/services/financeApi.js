@@ -2,7 +2,7 @@ import { getAccessToken } from './authApi';
 const base = import.meta.env.VITE_API_URL || '/api';
 async function request(path, options = {}) {
   const token = await getAccessToken();
-  if (!token) throw new Error('Inicia sesión para ver el dinero.');
+  if (!token) throw new Error('Inicia sesión para ver las finanzas.');
   const response = await fetch(`${base}/finance${path}`, { ...options, cache: 'no-store', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || 'No se pudo completar la operación.');

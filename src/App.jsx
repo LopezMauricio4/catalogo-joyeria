@@ -25,6 +25,7 @@ const AdminProductsPage = lazy(() => import('./pages/AdminProductsPage'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage'));
 const SalesPage = lazy(() => import('./pages/SalesPage'));
 const MoneyPage = lazy(() => import('./pages/MoneyPage'));
+const ControlPage = lazy(() => import('./pages/ControlPage'));
 
 function ShortProductRoute() {
   const { code } = useParams();
@@ -172,7 +173,9 @@ function App() {
               ) : <Navigate to="/auth" replace />} />
               <Route path="/admin/inventario" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <InventoryPage /> : <Navigate to="/auth" replace />} />
               <Route path="/admin/ventas" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <SalesPage /> : <Navigate to="/auth" replace />} />
-              <Route path="/admin/dinero" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <MoneyPage /> : <Navigate to="/auth" replace />} />
+              <Route path="/admin/finanzas" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <MoneyPage /> : <Navigate to="/auth" replace />} />
+              <Route path="/admin/control" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <ControlPage /> : <Navigate to="/auth" replace />} />
+              <Route path="/admin/dinero" element={<Navigate to="/admin/finanzas" replace />} />
             </Routes>
           </Suspense>
         </main>

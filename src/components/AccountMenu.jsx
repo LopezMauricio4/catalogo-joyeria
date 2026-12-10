@@ -11,7 +11,8 @@ export default function AccountMenu({ user, onNavigate, onLogout, loggingOut = f
         <Link to="/admin/productos" onClick={onNavigate}>Administrar productos <ArrowRight size={18} aria-hidden="true" /></Link>
         <Link to="/admin/inventario" onClick={onNavigate}>Inventario <ArrowRight size={18} aria-hidden="true" /></Link>
         <Link to="/admin/ventas" onClick={onNavigate}>Ventas <ArrowRight size={18} aria-hidden="true" /></Link>
-        <Link to="/admin/dinero" onClick={onNavigate}>Dinero <ArrowRight size={18} aria-hidden="true" /></Link>
+        <Link to="/admin/finanzas" onClick={onNavigate}>Finanzas <ArrowRight size={18} aria-hidden="true" /></Link>
+        <Link to="/admin/control" onClick={onNavigate}>Control <ArrowRight size={18} aria-hidden="true" /></Link>
       </nav>}
       <Link className="account-menu-link" to="/carrito" onClick={event => { onNavigate?.(); openCartDrawer(event); }}>Ver mi carrito <ArrowRight size={18} aria-hidden="true" /></Link>
       <button type="button" className="navigation-action navigation-action-secondary" onClick={onLogout} disabled={loggingOut} aria-busy={loggingOut}>
