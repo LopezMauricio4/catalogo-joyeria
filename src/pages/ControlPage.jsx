@@ -16,7 +16,7 @@ export default function ControlPage({ services = defaultServices }) {
   const others = (data?.people || []).filter(person => person.userId !== me?.userId);
   const mine = data?.people.find(person => person.userId === me?.userId);
   const sends = useMemo(() => data ? data.transfers
-    .map(entry => ({ kind: 'transfer', id: entry.id, at: entry.createdAt, who: entry.fromName, mine: entry.fromUserId === me.userId, title: `${entry.fromName} → ${entry.toName}`, detail: entry.note, amount: Number(entry.amount) }))
+    .map(entry => ({ kind: 'transfer', id: entry.id, at: entry.createdAt, who: entry.fromName, mine: entry.fromUserId === me.userId, title: `${entry.fromName} → ${entry.toName}`, rows: [['Motivo', entry.note]], amount: Number(entry.amount) }))
     .sort((a, b) => new Date(b.at) - new Date(a.at)) : [], [data, me]);
   const saved = message => { showToast(message, 'success'); reload(); };
 

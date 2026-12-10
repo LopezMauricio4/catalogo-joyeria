@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import Modal from '../components/Modal';
 import AdminFilterRow from '../components/AdminFilterRow';
 import AdminNavigation from '../components/AdminNavigation';
 import { fetchSales, createSale } from '../services/salesApi';
@@ -12,7 +13,6 @@ import { useToast } from '../hooks/useToast';
 import { normalizeText } from '../utils/catalog';
 import { formatCop as money, monthSummary, plural } from '../utils/adminFormat';
 
-const dateLabel = value => new Date(value).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
 const shortDate = value => new Date(value).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const monthKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 const monthDate = key => { const [year, month] = key.split('-').map(Number); return new Date(year, month - 1, 1); };
@@ -25,6 +25,7 @@ export default function SalesPage({ services = defaultServices }) {
   const [adding, setAddingState] = useDraftState('sales:open', false);
   const setAdding = value => { setAddingState(value); if (!value) clearDrafts('sale:'); };
   const [data, setData] = useState({ sales: [], pages: 1, total: 0 });
+  const [openSale, setOpenSale] = useState(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -54,18 +55,33 @@ export default function SalesPage({ services = defaultServices }) {
         <div className={summary.profit < 0 ? 'sale-record-loss' : ''}><dt>{summary.profit < 0 ? 'Pérdida bruta' : 'Ganancia bruta'}</dt><dd>{money(summary.profit)}</dd></div>
       </dl>}
       <p role="status" className="sr-only">{loading ? 'Cargando ventas…' : error ? 'Ventas no disponibles' : `${query ? plural(shown.length, 'resultado', 'resultados') : plural(shown.length, 'venta', 'ventas')} · ${data.total} en total`}</p>
-      {error ? <div role="alert" className="admin-block-error"><p>No se pudieron cargar las ventas. {error}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(n => n + 1); }}>Reintentar</button></div> : loading ? <div className="admin-product-list" aria-hidden="true">{Array.from({ length: 3 }, (_, index) => <div key={index} className="admin-product-row is-placeholder" />)}</div> : shown.length ? <div className="sales-list">{shown.map(sale => { const profit = Number(sale.total) - Number(sale.totalCost); return <article className="sale-record" key={sale.id}>
-        <div className="sale-record-heading"><div><h2>{sale.customerName}</h2><p>{shortDate(sale.occurredAt)}</p>{sale.customerPhone && <p className="admin-data-number">{sale.customerPhone}</p>}</div><div className="sale-record-total"><strong>{money(sale.total)}</strong><span className={profit < 0 ? 'is-loss' : ''}>{profit < 0 ? 'Pérdida' : 'Ganancia'} {money(Math.abs(profit))}</span></div></div>
-        <details className="sale-record-details">
-          <summary><span>Detalle de venta <small>{sale.lines.length} {sale.lines.length === 1 ? 'artículo' : 'artículos'}</small></span><ChevronDown size={16} aria-hidden="true" /></summary>
-          <div className="sale-record-articles">{sale.lines.map(line => <div className="sale-record-article" key={line.id}>
-            <h3>{line.name}</h3>
-            <dl><div><dt>Cantidad</dt><dd>{Number(line.quantity)}</dd></div><div><dt>Costo unitario</dt><dd>{money(line.unitCost)}</dd></div><div><dt>Costo total</dt><dd>{money(line.totalCost)}</dd></div></dl>
-          </div>)}</div>
-          {sale.note && <div className="sale-record-note"><span>Nota</span><p>{sale.note}</p></div>}
-          <dl className="sale-record-registration"><div><dt>Costo total</dt><dd>{money(sale.totalCost)}</dd></div><div><dt>Registrada por</dt><dd>{sale.createdByName}</dd></div><div><dt>Fecha de registro</dt><dd>{dateLabel(sale.createdAt)}</dd></div><div><dt>Referencia</dt><dd>{sale.id}</dd></div></dl>
-        </details>
-      </article>; })}</div> : data.sales.length ? <div className="admin-block-empty"><p>{query ? `Ninguna venta de ${monthLabel} coincide con «${query}».` : `No hay ventas en ${monthLabel}.`}</p>{query && <button type="button" className="admin-text-link" onClick={() => setSearch('')}>Borrar búsqueda</button>}</div> : <div className="admin-block-empty"><p>Todavía no hay ventas registradas.</p><button type="button" className="admin-text-link" onClick={() => setAdding(true)}>Registrar la primera</button></div>}
+      {error ? <div role="alert" className="admin-block-error"><p>No se pudieron cargar las ventas. {error}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(n => n + 1); }}>Reintentar</button></div> : loading ? <div className="admin-product-list" aria-hidden="true">{Array.from({ length: 3 }, (_, index) => <div key={index} className="admin-product-row is-placeholder" />)}</div> : shown.length ? <ul className="money-activity sales-activity">{shown.map(sale => <li key={sale.id}>
+        <button type="button" className="money-activity-row" aria-haspopup="dialog" onClick={() => setOpenSale(sale)}>
+          <span className="sales-activity-who"><span className="money-activity-title">{sale.customerName}</span><span className="sales-activity-seller">{sale.createdByName}</span></span>
+          <strong className="money-activity-amount">{money(sale.total)}</strong>
+        </button>
+      </li>)}</ul> : data.sales.length ? <div className="admin-block-empty"><p>{query ? `Ninguna venta de ${monthLabel} coincide con «${query}».` : `No hay ventas en ${monthLabel}.`}</p>{query && <button type="button" className="admin-text-link" onClick={() => setSearch('')}>Borrar búsqueda</button>}</div> : <div className="admin-block-empty"><p>Todavía no hay ventas registradas.</p><button type="button" className="admin-text-link" onClick={() => setAdding(true)}>Registrar la primera</button></div>}
     </>}
+    <SaleDetail sale={openSale} onClose={() => setOpenSale(null)} />
   </section>;
+}
+
+/** Small window with one sale: who keeps it, when, the pieces and the margin. */
+function SaleDetail({ sale, onClose }) {
+  const profit = sale ? Number(sale.total) - Number(sale.totalCost) : 0;
+  return <Modal open={Boolean(sale)} onClose={onClose} title="Venta" className="money-detail-dialog">
+    {sale && <div className="money-detail">
+      <p className="money-detail-title">{sale.customerName}</p>
+      <p className="money-detail-amount">{money(sale.total)}</p>
+      <dl>
+        <div><dt>Vendió</dt><dd>{sale.createdByName}</dd></div>
+        <div><dt>Fecha</dt><dd>{shortDate(sale.occurredAt)}</dd></div>
+        {sale.customerPhone && <div><dt>Teléfono</dt><dd>{sale.customerPhone}</dd></div>}
+        {sale.lines.map(line => <div key={line.id}><dt>{line.name}</dt><dd>{Number(line.quantity)} × {money(line.unitCost)}</dd></div>)}
+        <div><dt>Costo</dt><dd>{money(sale.totalCost)}</dd></div>
+        <div className={profit < 0 ? 'is-loss' : ''}><dt>{profit < 0 ? 'Pérdida' : 'Ganancia'}</dt><dd>{money(Math.abs(profit))}</dd></div>
+        {sale.note && <div><dt>Nota</dt><dd>{sale.note}</dd></div>}
+      </dl>
+    </div>}
+  </Modal>;
 }

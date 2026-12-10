@@ -29,8 +29,8 @@ export default function MoneyPage({ services = defaultServices }) {
 
   const me = data?.me;
   const activity = useMemo(() => data ? [
-    ...data.expenses.map(entry => ({ kind: 'expense', id: entry.id, at: entry.createdAt, who: entry.createdByName, mine: entry.createdBy === me.userId, title: entry.category, detail: entry.description, amount: -Number(entry.amount) })),
-    ...data.reinvestments.map(entry => ({ kind: 'reinvestment', id: entry.id, at: entry.createdAt, who: entry.createdByName, title: entry.name, detail: `${quantityFormat.format(Number(entry.quantity))} × ${money(entry.unitCost)}${entry.note ? ` · ${entry.note}` : ''}`, amount: -Number(entry.total) })),
+    ...data.expenses.map(entry => ({ kind: 'expense', id: entry.id, at: entry.createdAt, who: entry.createdByName, mine: entry.createdBy === me.userId, title: entry.category, rows: [['Descripción', entry.description]], amount: -Number(entry.amount) })),
+    ...data.reinvestments.map(entry => ({ kind: 'reinvestment', id: entry.id, at: entry.createdAt, who: entry.createdByName, title: entry.name, rows: [['Cantidad', quantityFormat.format(Number(entry.quantity))], ['Costo unitario', money(entry.unitCost)], ['Nota', entry.note]], amount: -Number(entry.total) })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)) : [], [data, me]);
 
   const saved = message => { showToast(message, 'success'); reload(); };

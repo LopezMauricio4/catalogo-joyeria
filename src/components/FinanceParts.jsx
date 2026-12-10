@@ -175,34 +175,48 @@ export function TransferForm({ people, balance, services, onSaved }) {
 }
 
 const kinds = { expense: 'Gasto', reinvestment: 'Reinversión', transfer: 'Envío' };
+const signed = entry => `${entry.kind === 'transfer' ? '' : '− '}${money(Math.abs(entry.amount))}`;
+
+/** One line per movement (name and amount); tapping it opens a small detail window. */
 export function Activity({ entries, canDelete, services, onDeleted, empty }) {
-  const [pending, setPending] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
   if (!entries.length) return <div className="admin-block-empty"><p>{empty}</p></div>;
+  const show = entry => { setOpen(entry); setConfirming(false); setFailure(''); };
+  const close = () => { if (!busy) setOpen(null); };
   const remove = async () => {
     setBusy(true); setFailure('');
     try {
-      if (pending.kind === 'expense') await services.deleteExpense(pending.id); else await services.deleteTransfer(pending.id);
-      setPending(null); onDeleted(pending.kind === 'expense' ? 'Gasto borrado' : 'Envío borrado');
+      if (open.kind === 'expense') await services.deleteExpense(open.id); else await services.deleteTransfer(open.id);
+      const kind = open.kind;
+      setOpen(null); onDeleted(kind === 'expense' ? 'Gasto borrado' : 'Envío borrado');
     } catch (problem) { setFailure(problem.message); }
     finally { setBusy(false); }
   };
+  const deletable = open && canDelete && open.mine && open.kind !== 'reinvestment';
   return <>
     <ul className="money-activity">{entries.map(entry => <li key={`${entry.kind}-${entry.id}`} className={`is-${entry.kind}`}>
-      <div className="money-activity-main">
-        <p className="money-activity-kind">{kinds[entry.kind]} · {entry.who} · {shortDate(entry.at)}</p>
-        <h3>{entry.title}</h3>
-        {entry.detail && <p className="money-activity-detail">{entry.detail}</p>}
-      </div>
-      <strong className="money-activity-amount">{entry.kind === 'transfer' ? '' : '− '}{money(Math.abs(entry.amount))}</strong>
-      {canDelete && entry.mine && <button type="button" className="money-activity-delete" aria-label={`Borrar ${kinds[entry.kind].toLowerCase()}: ${entry.title}`} onClick={() => { setFailure(''); setPending(entry); }}><Trash2 size={18} aria-hidden="true" /></button>}
+      <button type="button" className="money-activity-row" aria-haspopup="dialog" onClick={() => show(entry)}>
+        <span className="money-activity-title">{entry.title}</span>
+        <strong className="money-activity-amount">{signed(entry)}</strong>
+      </button>
     </li>)}</ul>
-    <Modal open={Boolean(pending)} onClose={() => { if (!busy) setPending(null); }} title={pending?.kind === 'expense' ? '¿Borrar este gasto?' : '¿Borrar este envío?'}>
-      {pending && <div className="money-dialog">
-        <p><strong>{pending.title}</strong> por {money(Math.abs(pending.amount))}. El saldo se recalcula y no se puede deshacer.</p>
+    <Modal open={Boolean(open)} onClose={close} title={open ? kinds[open.kind] : ''} className="money-detail-dialog">
+      {open && <div className="money-detail">
+        <p className="money-detail-title">{open.title}</p>
+        <p className={`money-detail-amount is-${open.kind}`}>{signed(open)}</p>
+        <dl>
+          <div><dt>Registró</dt><dd>{open.who}</dd></div>
+          <div><dt>Fecha</dt><dd>{shortDate(open.at)}</dd></div>
+          {(open.rows || []).filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
         {failure && <p role="alert" className="product-editor-error">{failure}</p>}
-        <div className="money-dialog-actions"><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => setPending(null)}>Conservar</button><button type="button" className="shop-button money-danger-button" disabled={busy} onClick={remove}>{busy ? 'Borrando…' : 'Borrar'}</button></div>
+        {deletable && (confirming
+          ? <div className="money-detail-confirm"><p>¿Borrar? El saldo se recalcula y no se puede deshacer.</p>
+            <div className="money-dialog-actions"><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => setConfirming(false)}>Conservar</button><button type="button" className="shop-button money-danger-button" disabled={busy} onClick={remove}>{busy ? 'Borrando…' : 'Sí, borrar'}</button></div></div>
+          : <button type="button" className="money-detail-delete" onClick={() => setConfirming(true)}><Trash2 size={16} aria-hidden="true" />Borrar {kinds[open.kind].toLowerCase()}</button>)}
       </div>}
     </Modal>
   </>;
