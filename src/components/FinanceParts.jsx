@@ -73,10 +73,8 @@ function useMoneyForm(validate, save, onSaved) {
 }
 
 function AmountField({ id, label, value, onChange, errors, name = 'amount', placeholder = 'Ej. 15.000' }) {
-  const parsed = parseAmount(value);
   return <label className="inventory-field" htmlFor={id}>{label}
-    <input id={id} name={name} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={onChange} placeholder={placeholder} {...fieldProps(errors, name, `${id}-help`)} />
-    <span id={`${id}-help`} className="inventory-field-help">{Number.isFinite(parsed) && parsed > 0 ? money(parsed) : 'En pesos'}</span>
+    <input id={id} name={name} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={onChange} placeholder={placeholder} {...fieldProps(errors, name)} />
     <FieldError id={`${name}-error`} message={errors[name]} />
   </label>;
 }
@@ -127,16 +125,14 @@ export function ReinvestmentForm({ items, services, onSaved }) {
   };
   return <form ref={form} className="money-form" onSubmit={submit} noValidate aria-labelledby="reinvest-title">
     <h2 id="reinvest-title"><PackagePlus size={18} aria-hidden="true" />Registrar reinversión</h2>
-    <p className="money-form-help">Compra de insumos: suma existencias al inventario y se descuenta de tu saldo.</p>
     <fieldset disabled={busy}>
       <div className="inventory-field"><label htmlFor="reinvest-article">Artículo</label>
         <ArticleSearch ref={picker} id="reinvest-article" items={items} value={values.article} onChange={choose} allowEmpty invalid={Boolean(errors.article)} describedBy={errors.article ? 'article-error' : undefined} />
         <FieldError id="article-error" message={errors.article} />
       </div>
       <div className="money-form-pair">
-        <label className="inventory-field" htmlFor="reinvest-quantity">Cantidad
-          <input id="reinvest-quantity" name="quantity" type="text" inputMode="decimal" autoComplete="off" value={values.quantity} onChange={update} placeholder="Ej. 10" {...fieldProps(errors, 'quantity', 'reinvest-quantity-help')} />
-          <span id="reinvest-quantity-help" className="inventory-field-help">{item ? unitNames[item.unit] || item.unit : 'Cuántos compraste'}</span>
+        <label className="inventory-field" htmlFor="reinvest-quantity"><span>Cantidad{item && <span className="admin-optional"> ({(unitNames[item.unit] || item.unit).toLowerCase()})</span>}</span>
+          <input id="reinvest-quantity" name="quantity" type="text" inputMode="decimal" autoComplete="off" value={values.quantity} onChange={update} placeholder="Ej. 10" {...fieldProps(errors, 'quantity')} />
           <FieldError id="quantity-error" message={errors.quantity} />
         </label>
         <AmountField id="reinvest-cost" name="unitCost" label="Costo unitario" value={values.unitCost} onChange={update} errors={errors} placeholder="Ej. 2.500" />

@@ -98,7 +98,7 @@ export default function SaleForm({ onSaved, onCancel, services }) {
             <dl><div><dt>Cantidad</dt><dd>{row.quantity}</dd></div><div><dt>Costo unitario</dt><dd>{money(Number(row.item?.unitCost || 0))}</dd></div><div><dt>Costo total</dt><dd>{money(cents(Number(row.item?.unitCost || 0) * row.quantity) / 100)}</dd></div></dl>
             <button type="button" className="admin-text-link" aria-label={`Quitar ${row.item?.name}`} onClick={() => setLines(current => current.filter(line => line.id !== row.id))}>Quitar</button>
           </li>)}
-        </ul> : <p className="sale-form-hint">Elige un artículo y su cantidad, y pulsa Agregar. Puedes sumar varios.</p>}
+        </ul> : null}
       </section>
       <section className="sale-form-section" aria-labelledby="sale-total">
         <h3 id="sale-total">Total y nota</h3>

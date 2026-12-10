@@ -7,7 +7,6 @@ import AdminNavigation from '../components/AdminNavigation';
 import FieldError from '../components/FieldError';
 import { fieldProps, focusFirstError } from '../utils/fieldErrors';
 import ProductGalleryEditor from '../components/ProductGalleryEditor';
-import { formatCop } from '../utils/adminFormat';
 import { imageOrder } from '../utils/imageOrder';
 import { disclosureFeatures, readProductDisclosure } from '../utils/productDisclosure';
 import { prepareProductImages } from '../utils/productUpload';
@@ -242,14 +241,13 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
                   value={form.price}
                   onChange={handleChange}
                   placeholder="Ej. 250000"
-                  {...fieldProps(errors, 'price', 'price-help')}
+                  {...fieldProps(errors, 'price')}
                 />
-                <span id="price-help" className="inventory-field-help">{validPrice ? `En la tienda: ${formatCop(price)}` : 'Escribe solo números, sin puntos ni signo $.'}</span>
                 <FieldError id="price-error" message={errors.price} />
               </label></div>
               <label className="inventory-active-toggle">
-                <input name="featured" type="checkbox" checked={form.featured} onChange={handleChange} aria-describedby="product-featured-help" />
-                <span><strong><Star className="inline h-4 w-4 text-gold-500" aria-hidden="true" /> Destacado</strong><em id="product-featured-help">Sale primero en «Nuestras favoritas» del inicio.</em></span>
+                <input name="featured" type="checkbox" checked={form.featured} onChange={handleChange} />
+                <span><strong><Star className="inline h-4 w-4 text-gold-500" aria-hidden="true" /> Destacado</strong></span>
               </label>
 </section>
 </div><div>
@@ -281,8 +279,6 @@ const ProductEditor = ({ onSaveProduct, onCancel, product }) => {
             {gallery.length > 0 && <ProductGalleryEditor images={gallery} onChange={updater => { setGallery(updater); clearError('images'); }} />}
             <FieldError id="images-error" message={errors.images} />
             <p id="images-count" className="text-sm text-ink-muted" role="status">{imageCount}/5 imágenes en el producto.</p>
-
-            <p className="text-sm text-ink-muted editor-gallery-note">Arrastra las fotos para ordenarlas. La primera será la portada. Los cambios se aplican al guardar.</p>
             </div>
 
 </div></AdminFormSections>

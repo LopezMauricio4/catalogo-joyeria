@@ -117,11 +117,11 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     </div>}
     <div className="inventory-fields inventory-fields-three">
       {!item && numberField('stock', <>Stock inicial <small>{unitName}</small></>, { step: '0.001' })}
-      {numberField('minStock', <>Stock mínimo <small>{unitName}</small></>, { step: '0.001', help: <em id="inventory-min-help" className="inventory-field-help">Al llegar a esta cantidad se marca «Stock bajo». Con 0 solo avisa cuando se agota.</em> }, 'inventory-min-help')}
+      {numberField('minStock', <>Stock mínimo <small>{unitName}</small></>, { step: '0.001' })}
       {numberField('unitCost', <>Costo unitario <small>COP</small></>, { step: '0.01' })}
       {numberField('salePrice', <>Precio de venta <small>COP</small></>, { step: '0.01' })}
     </div>
-    <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} aria-describedby="inventory-active-help" /><span><strong>Artículo activo</strong><em id="inventory-active-help">{form.active !== false ? 'Aparece al registrar ventas y en las alertas de stock.' : 'Inactivo: no aparece al registrar ventas ni en las alertas. Sus datos e historial se conservan.'}</em></span></label>
+    <label className="inventory-active-toggle"><input type="checkbox" name="active" checked={form.active !== false} onChange={update} /><span><strong>Artículo activo</strong></span></label>
     </div>
     <div className="inventory-form-section"><label className="inventory-field"><span>Fotografía <span className="admin-optional">(opcional)</span></span><input ref={fileRef} className="inventory-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
       {preview ? <div className="inventory-photo-preview"><img src={preview} alt="Foto nueva seleccionada" className="inventory-current-image" /><button type="button" className="admin-text-link" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ''; }}>Quitar foto nueva</button></div>
