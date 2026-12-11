@@ -1,6 +1,6 @@
 import SocialIcon from './SocialIcon';
 import ShopNavLink from './ShopNavLink';
-import { Link, useMatch } from 'react-router-dom';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { business, PRIVACY_PATH, SIC_URL } from '../data/legal';
 import { buildWhatsAppLink } from '../utils/whatsappGenerator';
 
@@ -14,12 +14,15 @@ const navLinks = [
 
 const Footer = () => {
   const isProductDetail = useMatch('/producto/:id');
+  const { pathname } = useLocation();
+  const compact = pathname === '/auth' || pathname.startsWith('/admin');
   const year = new Date().getFullYear();
   if (isProductDetail) return null;
 
   return (
     <footer className="site-footer bg-forest-900 text-ivory-soft">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.8fr]">
+      {/* En el inicio de sesión y el administrador solo va la franja final. */}
+      {!compact && <div className="mx-auto grid max-w-7xl gap-12 px-6 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.8fr]">
         {/* Marca */}
         <div>
           <span className="font-display text-4xl tracking-[0.18em] text-white uppercase">ALPEZ</span>
@@ -79,7 +82,7 @@ const Footer = () => {
           <Link to="/garantias-y-cambios">Garantías y cambios</Link>
           <a href={SIC_URL} target="_blank" rel="noopener noreferrer">Protección al consumidor — SIC</a>
         </div>
-      </div>
+      </div>}
 
       {/* Franja legal */}
       <div className="footer-legal">

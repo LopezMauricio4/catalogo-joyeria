@@ -146,7 +146,7 @@ const AuthPage = ({ onLogin, user }) => {
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  className="mt-2 w-full rounded-2xl border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
+                  className="mt-2 w-full rounded-2xl text-base border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
                   placeholder="Tu nombre"
                 />
               </label>
@@ -161,7 +161,7 @@ const AuthPage = ({ onLogin, user }) => {
                 inputMode="email"
                 value={form.email}
                 onChange={handleChange}
-                className="mt-2 w-full rounded-2xl border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
+                className="mt-2 w-full rounded-2xl text-base border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
                 placeholder="tucorreo@mail.com"
               />
             </label>
@@ -176,7 +176,7 @@ const AuthPage = ({ onLogin, user }) => {
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
                   value={form.password}
                   onChange={handleChange}
-                  className="w-full rounded-2xl border border-line bg-ivory-soft px-4 py-3 pr-11 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
+                  className="w-full rounded-2xl text-base border border-line bg-ivory-soft px-4 py-3 pr-11 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
                   placeholder="••••••••"
                 />
                 <button
@@ -200,7 +200,7 @@ const AuthPage = ({ onLogin, user }) => {
                   name="confirmPassword"
                   value={form.confirmPassword}
                   onChange={handleChange}
-                  className="mt-2 w-full rounded-2xl border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
+                  className="mt-2 w-full rounded-2xl text-base border border-line bg-ivory-soft px-4 py-3 text-ink-soft outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-400/20"
                   placeholder="Repite tu contraseña"
                 />
               </label>
