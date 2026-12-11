@@ -5,7 +5,7 @@ import { inventorySaleName, presentSaleLine } from '../modules/inventory/invento
 test('venta de balines separa tamaño y cantidad sin cambiar cantidades históricas', () => {
   const item = { name: 'Balín', category: 'balines', size: '4 mm' };
   const result = presentSaleLine({ name: 'Balín', unit: 'milimetro', quantity: '12', item });
-  assert.equal(result.name, 'Balín de 4 mm');
+  assert.equal(result.name, 'Balín 4 mm');
   assert.equal(result.quantity, '12');
   assert.equal(result.unit, 'unidad');
   assert.equal('item' in result, false);

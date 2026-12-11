@@ -9,9 +9,10 @@ export function inventoryName(item) {
   // Skip a size the name already states ("Topo pequeño" + "pequeño" stays "Topo pequeño").
   const fold = value => String(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().split(/\s+/).join(' ');
   const sizeInName = sizeLabel && ` ${fold(item.name)} `.includes(` ${fold(sizeLabel)} `);
-  const measurements = [!sizeInName && sizeLabel,
+  // The size goes right after the name ("Balín diamantado 4 mm"); length and thickness keep "de".
+  const measurements = [
     Number(item.lengthCm) > 0 && `${quantity.format(Number(item.lengthCm))} cm de longitud`,
     Number(item.thicknessMm) > 0 && `${quantity.format(Number(item.thicknessMm))} mm de grosor`,
   ].filter(Boolean).join(' y ');
-  return `${item.name}${measurements ? ` de ${measurements}` : ''}`;
+  return `${item.name}${sizeLabel && !sizeInName ? ` ${sizeLabel}` : ''}${measurements ? ` de ${measurements}` : ''}`;
 }
