@@ -568,3 +568,15 @@
 .sale-line-remove:hover, .sale-line-remove:active { background:#f3e6e3; color:#9b2c1f; }
 .sale-line-remove:focus-visible { outline:2px solid var(--color-forest-800); outline-offset:2px; }
 @media (max-width: 380px) { .sale-lines-table { font-size:12px; } .sale-lines-table tbody th strong { font-size:13px; } .sale-lines-table :is(thead, tbody, tfoot) :is(th, td) { padding-inline:3px; } }
+/* Eye in the heading's corner: shows each article's cost instead of its sale price. */
+.inventory-heading { position:relative; padding-right:56px; }
+.inventory-cost-toggle { position:absolute; top:0; right:0; display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:1px solid var(--admin-border); border-radius:50%; background:var(--color-ivory-soft); color:var(--color-ink-soft); cursor:pointer; transition:background-color 120ms ease, color 120ms ease; }
+.inventory-cost-toggle:active { background:#e4ece7; }
+.inventory-cost-toggle.is-on { background:var(--color-forest-900); border-color:var(--color-forest-900); color:#fff; }
+.inventory-cost-toggle:focus-visible { outline:2px solid var(--color-forest-800); outline-offset:2px; }
+.inventory-tile-prices { display:grid; gap:1px; margin:0; font-size:13px; font-variant-numeric:tabular-nums; }
+.inventory-tile-prices > div { display:flex; flex-wrap:wrap; gap:0 4px; }
+.inventory-tile-prices dt { color:var(--color-ink-muted); }
+.inventory-tile-prices dd { margin:0; color:var(--color-ink-muted); }
+.inventory-tile-prices .is-cost :is(dt, dd) { color:#8a5a12; }
+.inventory-tile-prices .is-cost dd { font-weight:600; }

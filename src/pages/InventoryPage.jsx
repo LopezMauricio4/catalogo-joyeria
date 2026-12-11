@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, ImagePlus, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, Plus, X } from 'lucide-react';
 import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
@@ -164,6 +164,9 @@ export default function InventoryPage() {
   const formOpen = editing !== undefined;
   useEffect(() => { window.scrollTo(0, formOpen ? 0 : listScroll.current); }, [formOpen]);
   const closeForm = () => { setOpen(null); clearDrafts('inventory:item:'); };
+  // The eye in the corner swaps each tile's sale price for its unit cost; remembered on this device.
+  const [showCost, setShowCost] = useState(() => { try { return localStorage.getItem('alpez:inventory:showCost') === '1'; } catch { return false; } });
+  const toggleCost = () => setShowCost(current => { const next = !current; try { localStorage.setItem('alpez:inventory:showCost', next ? '1' : '0'); } catch { /* private mode */ } return next; });
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [material, setMaterial] = useState('');
@@ -195,7 +198,8 @@ export default function InventoryPage() {
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
     {editing !== undefined ? <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
-    <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
+    <div className="admin-toolbar admin-page-heading inventory-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>
+    <button type="button" className={`inventory-cost-toggle${showCost ? ' is-on' : ''}`} aria-pressed={showCost} aria-label={showCost ? 'Ocultar el costo de los artículos' : 'Ver también el costo de los artículos'} title={showCost ? 'Ocultar costo' : 'Ver costo'} onClick={toggleCost}>{showCost ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}</button><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
     <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
@@ -209,7 +213,7 @@ export default function InventoryPage() {
       <p role="status" className="sr-only">{loading ? 'Cargando inventario…' : loadError ? 'Inventario no disponible' : `${plural(filtered.length, 'artículo', 'artículos')}${filtered.length !== items.length ? ` de ${items.length}` : ''}`}</p>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar el inventario. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Reintentar</button></div>
         : loading ? <div className="inventory-tile-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="inventory-tile is-placeholder"><span className="inventory-tile-photo" /></div>)}</div>
-        : filtered.length ? <ul className="inventory-tile-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} />)}</ul>
+        : filtered.length ? <ul className="inventory-tile-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} showCost={showCost} />)}</ul>
         : <div className="admin-block-empty"><p>{items.length ? 'Ningún artículo coincide con estos filtros.' : 'Todavía no hay artículos en el inventario.'}</p>{items.length ? <button type="button" className="admin-text-link" onClick={() => { setSearch(''); setCategory(''); setMaterial(''); setStatus('all'); }}>Quitar filtros</button> : <button type="button" className="admin-text-link" onClick={() => setEditing(null)}>Agregar el primero</button>}</div>}
     </>
     </>}
