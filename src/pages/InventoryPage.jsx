@@ -4,7 +4,7 @@ import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
 import ProductImage from '../components/ProductImage';
-import InventoryCard from '../components/InventoryCard';
+import InventoryTable from '../components/InventoryTable';
 import InventoryMovementForm from '../components/InventoryMovementForm';
 import { useDraftState } from '../hooks/useDraftState';
 import { clearDrafts } from '../utils/formDraft';
@@ -212,8 +212,8 @@ export default function InventoryPage() {
       </dl>}
       <p role="status" className="sr-only">{loading ? 'Cargando inventario…' : loadError ? 'Inventario no disponible' : `${plural(filtered.length, 'artículo', 'artículos')}${filtered.length !== items.length ? ` de ${items.length}` : ''}`}</p>
       {loadError ? <div role="alert" className="admin-block-error"><p>No se pudo cargar el inventario. {loadError}</p><button type="button" className="shop-button shop-button-secondary" onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Reintentar</button></div>
-        : loading ? <div className="inventory-tile-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="inventory-tile is-placeholder"><span className="inventory-tile-photo" /></div>)}</div>
-        : filtered.length ? <ul className="inventory-tile-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} showCost={showCost} />)}</ul>
+        : loading ? <div className="stock-table-loading" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div key={index}><span /><span /></div>)}</div>
+        : filtered.length ? <InventoryTable items={filtered} categories={categories} categoryLabel={categoryLabel} onEdit={setEditing} showCost={showCost} />
         : <div className="admin-block-empty"><p>{items.length ? 'Ningún artículo coincide con estos filtros.' : 'Todavía no hay artículos en el inventario.'}</p>{items.length ? <button type="button" className="admin-text-link" onClick={() => { setSearch(''); setCategory(''); setMaterial(''); setStatus('all'); }}>Quitar filtros</button> : <button type="button" className="admin-text-link" onClick={() => setEditing(null)}>Agregar el primero</button>}</div>}
     </>
     </>}
