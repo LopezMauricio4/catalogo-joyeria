@@ -6,7 +6,6 @@ import { addInventoryMovement, createInventoryItem, fetchInventory, updateInvent
 import ProductImage from '../components/ProductImage';
 import InventoryCard from '../components/InventoryCard';
 import InventoryMovementForm from '../components/InventoryMovementForm';
-import BottomSheet from '../components/BottomSheet';
 import { useDraftState } from '../hooks/useDraftState';
 import { clearDrafts } from '../utils/formDraft';
 import AdminFormSections from '../components/AdminFormSections';
@@ -143,15 +142,12 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
   </form>
   {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
   </>;
-  // A new article opens as its own page, like "Agregar producto"; an existing one opens in a window over the list.
-  if (!item) return <div className="inventory-new-page">
-    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><h1 className="inventory-new-title">Agregar artículo</h1>
+  // Its own page, like "Agregar producto", for a new article and for editing one.
+  return <div className="inventory-new-page">
+    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><h1 className="inventory-new-title">{item ? 'Editar artículo' : 'Agregar artículo'}</h1>
       <button type="button" disabled={busy} onClick={cancel} className="admin-text-link"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Volver al inventario</button></div>
     {content}
   </div>;
-  return <BottomSheet open onClose={onCancel} confirmClose={confirmDiscard} dismissible={!busy} title={item.name} closeLabel="Cerrar formulario" className="admin-operation-sheet inventory-item-sheet">
-  <div className="inventory-item-sheet-body">{content}</div>
-  </BottomSheet>;
 }
 
 export default function InventoryPage() {
@@ -160,10 +156,13 @@ export default function InventoryPage() {
   // undefined = list, null = new article, an item = editing it; kept while moving between sections.
   const [open, setOpen] = useDraftState('inventory:open', null);
   const editing = open ? open.item : undefined;
-  const setEditing = value => setOpen(previous => {
+  const setEditing = value => { if (!open) listScroll.current = window.scrollY; setOpen(previous => {
     const next = typeof value === 'function' ? value(previous ? previous.item : undefined) : value;
     return next === undefined ? null : { item: next };
-  });
+  }); };
+  const listScroll = useRef(0);
+  const formOpen = editing !== undefined;
+  useEffect(() => { window.scrollTo(0, formOpen ? 0 : listScroll.current); }, [formOpen]);
   const closeForm = () => { setOpen(null); clearDrafts('inventory:item:'); };
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -195,9 +194,8 @@ export default function InventoryPage() {
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
-    {editing === null ? <ItemForm key="new" item={null} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
+    {editing !== undefined ? <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
     <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
-    {editing && <ItemForm key={editing.id} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} />}
     <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
