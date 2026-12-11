@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+
+const materialNames = { oro: 'Oro', 'oro laminado': 'Oro laminado' };
+const unitLabel = (quantity, unit) => ({ unidad: quantity === 1 ? 'unidad' : 'unidades', par: quantity === 1 ? 'par' : 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' }[unit] || unit || '');
 import { useDraftState } from '../hooks/useDraftState';
 import { inventoryName } from '../utils/inventoryName';
 import { formatCop as money } from '../utils/adminFormat';
@@ -98,10 +101,13 @@ export default function SaleForm({ onSaved, onCancel, services }) {
         <FieldError id="article-error" message={errors.article} />
         <FieldError id="quantity-error" message={errors.quantity} />
         {rows.length > 0 ? <ul className="sale-items-summary" aria-label="Artículos de la venta">
-          {rows.map(row => <li className="sale-summary-item" key={row.id}>
-            <div><h4>{row.item && inventoryName(row.item)}</h4><p>{row.item?.material}</p></div>
-            <dl><div><dt>Cantidad</dt><dd>{row.quantity}</dd></div><div><dt>Costo unitario</dt><dd>{money(Number(row.item?.unitCost || 0))}</dd></div><div><dt>Costo total</dt><dd>{money(cents(Number(row.item?.unitCost || 0) * row.quantity) / 100)}</dd></div></dl>
-            <button type="button" className="admin-text-link" aria-label={`Quitar ${row.item?.name}`} onClick={() => setLines(current => current.filter(line => line.id !== row.id))}>Quitar</button>
+          {rows.map(row => <li className="sale-line-row" key={row.id}>
+            <div className="sale-line-name"><strong>{row.item && inventoryName(row.item)}</strong><span>{materialNames[row.item?.material] || row.item?.material} · {row.quantity} {unitLabel(row.quantity, row.item?.unit)}</span></div>
+            <dl className="sale-line-values">
+              <div><dt>Costo</dt><dd>{money(cents(Number(row.item?.unitCost || 0) * row.quantity) / 100)}</dd></div>
+              <div><dt>Venta</dt><dd>{money(cents(Number(row.item?.salePrice || 0) * row.quantity) / 100)}</dd></div>
+            </dl>
+            <button type="button" className="sale-line-remove" aria-label={`Quitar ${row.item ? inventoryName(row.item) : 'artículo'}`} onClick={() => setLines(current => current.filter(line => line.id !== row.id))}><X size={18} aria-hidden="true" /></button>
           </li>)}
         </ul> : null}
       </section>
