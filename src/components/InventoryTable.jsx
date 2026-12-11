@@ -1,6 +1,7 @@
 import { useId, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 import ProductImage from './ProductImage';
+import Modal from './Modal';
 import { inventoryName } from '../utils/inventoryName';
 import { formatCop } from '../utils/adminFormat';
 
@@ -34,6 +35,7 @@ export default function InventoryTable({ items, categories, categoryLabel, onEdi
   const id = useId();
   const [sort, setSort] = useState({ key: 'name', dir: 1 });
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [photo, setPhoto] = useState(null);
   const shown = showCost ? [...columns.slice(0, 2), { key: 'cost', label: 'Costo', numeric: true }, columns[2]] : columns;
   const toggleGroup = key => setCollapsed(current => {
     const next = new Set(current);
@@ -56,7 +58,13 @@ export default function InventoryTable({ items, categories, categoryLabel, onEdi
   const split = wide && groups.length > 1 ? groups.findIndex(group => (filled += height(group)) >= total / 2) + 1 : groups.length;
   const halves = [groups.slice(0, split), groups.slice(split)].filter(half => half.length);
 
-  return <div className={`stock-table-columns${halves.length > 1 ? ' is-split' : ''}`}>{halves.map((half, index) => renderTable(half, index))}</div>;
+  return <>
+    <div className={`stock-table-columns${halves.length > 1 ? ' is-split' : ''}`}>{halves.map((half, index) => renderTable(half, index))}</div>
+    {/* The thumbnail opens the photo large; it closes with the X, Escape or a tap outside. */}
+    <Modal open={Boolean(photo)} onClose={() => setPhoto(null)} title={photo ? inventoryName(photo) : 'Foto del artículo'} className="stock-photo-dialog">
+      {photo && <ProductImage src={photo.image} alt={inventoryName(photo)} className="stock-photo-large" sizes="(max-width: 640px) 92vw, 640px" />}
+    </Modal>
+  </>;
 
   function renderTable(tableGroups, index) {
   return <table key={index} className={`stock-table${showCost ? ' has-cost' : ''}`}>
@@ -88,7 +96,7 @@ export default function InventoryTable({ items, categories, categoryLabel, onEdi
           const unit = unitShort[item.unit];
           // The whole row opens the article; the name's button keeps it reachable by keyboard (its click bubbles here).
           return <tr key={item.id} onClick={() => onEdit(item)} className={`stock-table-row${empty ? ' is-empty' : ''}${inactive ? ' is-inactive' : ''}`}>
-            <td className="stock-table-photo"><span className="stock-table-thumb"><ProductImage src={item.image} alt="" sizes="44px" /></span></td>
+            <td className="stock-table-photo">{item.image ? <button type="button" className="stock-table-thumb" aria-label={`Ver foto de ${name}`} onClick={event => { event.stopPropagation(); setPhoto(item); }}><ProductImage src={item.image} alt="" sizes="44px" /></button> : <span className="stock-table-thumb"><ProductImage src={item.image} alt="" sizes="44px" /></span>}</td>
             <th scope="row" className="stock-table-name">
               <button type="button" aria-label={`Editar ${name}`}>
                 <strong>{name}</strong>

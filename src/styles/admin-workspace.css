@@ -628,3 +628,14 @@
 }
 /* Computer: the groups in two side-by-side tables so wide screens don't leave an empty middle. */
 .stock-table-columns.is-split { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:40px; align-items:start; }
+/* Thumbnail as a button that opens the photo large. */
+button.stock-table-thumb { padding:0; border:0; cursor:zoom-in; transition:transform 120ms ease; }
+button.stock-table-thumb:active { transform:scale(.95); }
+button.stock-table-thumb:focus-visible { outline:2px solid var(--color-forest-800); outline-offset:2px; }
+.stock-table .stock-table-photo { position:relative; }
+button.stock-table-thumb::after { content:''; position:absolute; inset:0; }
+.stock-photo-dialog { width:min(640px, calc(100% - 24px)); }
+.stock-photo-dialog .shop-dialog-content { padding:16px; }
+.stock-photo-dialog .shop-dialog-header h2 { font-size:18px; font-family:var(--font-sans); font-weight:600; }
+.stock-photo-large { display:block; width:100%; max-height:70dvh; margin-top:12px; border-radius:10px; object-fit:contain; background:var(--color-forest-50, #edf3ef); }
+@media (prefers-reduced-motion: reduce) { button.stock-table-thumb:active { transform:none; } }
