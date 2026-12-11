@@ -1468,6 +1468,8 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
 /* Account pages: text actions and the show-password button keep a 48 px touch area. */
 .auth-text-button { display:inline-flex; align-items:center; min-height:48px; padding:0; border:0; background:none; font-size:14px; color:var(--color-forest-800, #1f4a3a); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .auth-text-button:disabled { color:var(--color-ink-muted); text-decoration:none; cursor:default; }
+.auth-switch { margin-top:20px; padding-top:12px; border-top:1px solid var(--color-line); text-align:center; font-size:14px; color:var(--color-ink-muted); }
+.auth-switch .auth-text-button { font-weight:600; }
 .auth-eye-button { position:absolute; right:0; top:50%; display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; transform:translateY(-50%); border:0; background:none; color:var(--color-ink-faint, #7b8a83); }
 .auth-eye-button:hover { color:var(--color-ink-soft); }
 .relative:has(> .auth-eye-button) { margin-top:8px; }

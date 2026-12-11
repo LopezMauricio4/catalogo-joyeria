@@ -121,43 +121,18 @@ const AuthPage = ({ onLogin, user }) => {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
-      <div className="rounded-card-lg border border-line bg-white p-6 shadow-sm md:p-10">
-        <div className="mb-8 flex justify-center gap-3">
-          <button
-            type="button"
-            aria-pressed={mode === "login"}
-            onClick={() => setMode("login")}
-            className={`inline-flex min-h-12 items-center rounded-pill px-5 text-sm font-medium transition ${
-              mode === "login" ? "bg-forest-900 text-white" : "border border-line bg-ivory-soft text-ink-muted"
-            }`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "register"}
-            onClick={() => setMode("register")}
-            className={`inline-flex min-h-12 items-center rounded-pill px-5 text-sm font-medium transition ${
-              mode === "register" ? "bg-forest-900 text-white" : "border border-line bg-ivory-soft text-ink-muted"
-            }`}
-          >
-            Registrarse
-          </button>
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-          <div className="rounded-3xl bg-ivory p-6">
-            <h1 className="text-4xl font-light text-ink-soft">
+    <main className="mx-auto max-w-md px-6 py-12 md:py-16">
+      <div className="auth-card rounded-card-lg border border-line bg-white p-6 shadow-sm md:p-8">
+        <div>
+          <div className="mb-6 text-center">
+            <h1 className="text-3xl font-light text-ink-soft">
               {mode === "login" ? "Inicia sesión" : mode === "register" ? "Crea tu cuenta" : "Recupera tu contraseña"}
             </h1>
-            <p className="mt-4 text-base leading-7 text-ink-muted">
-              {mode === "login"
-                ? "Consulta piezas, guarda tu experiencia y accede a tu perfil de cliente."
-                : mode === "register"
-                  ? "Crear una cuenta es opcional. Puedes consultar el catálogo y comprar por WhatsApp sin registrarte."
-                  : "Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva."}
-            </p>
+            {mode !== "login" && <p className="mt-2 text-sm leading-6 text-ink-muted">
+              {mode === "register"
+                ? "Es opcional: puedes ver el catálogo y comprar por WhatsApp sin registrarte."
+                : "Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva."}
+            </p>}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -246,6 +221,12 @@ const AuthPage = ({ onLogin, user }) => {
             </button>
             {mode === "recuperar" && <button type="button" className="auth-text-button" onClick={() => setMode("login")}>Volver a iniciar sesión</button>}
           </form>
+          {mode !== "recuperar" && <p className="auth-switch">
+            {mode === "login" ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
+            <button type="button" className="auth-text-button" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+              {mode === "login" ? "Regístrate" : "Inicia sesión"}
+            </button>
+          </p>}
         </div>
       </div>
     </main>
