@@ -20,6 +20,9 @@ export class InventoryController {
   movement = async (req: Request, res: Response) => {
     res.status(201).json({ ok: true, ...await service.addMovement(id(req), req.body, req.user?.sub) });
   };
+  remove = async (req: Request, res: Response) => {
+    res.json({ ok: true, ...await service.remove(id(req)) });
+  };
   movements = async (req: Request, res: Response) => {
     res.json(await service.movements(id(req)));
   };

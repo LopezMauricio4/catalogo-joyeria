@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal';
 import AdminFilterRow from '../components/AdminFilterRow';
 import AdminNavigation from '../components/AdminNavigation';
-import { fetchSales, createSale } from '../services/salesApi';
+import { fetchSales, createSale, deleteSale } from '../services/salesApi';
 import SaleForm from '../components/SaleForm';
 import { useDraftState } from '../hooks/useDraftState';
 import { clearDrafts } from '../utils/formDraft';
@@ -18,7 +18,7 @@ const monthKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).pa
 const monthDate = key => { const [year, month] = key.split('-').map(Number); return new Date(year, month - 1, 1); };
 const monthName = key => monthDate(key).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
 const digits = value => String(value || '').replace(/\D/g, '');
-const defaultServices = { fetchSales, createSale, fetchInventory };
+const defaultServices = { fetchSales, createSale, deleteSale, fetchInventory };
 
 export default function SalesPage({ services = defaultServices }) {
   const { showToast } = useToast();
@@ -29,6 +29,12 @@ export default function SalesPage({ services = defaultServices }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  // Permanent: what the sale took returns to inventory, and the totals recompute.
+  const removeSale = async sale => {
+    if (!window.confirm(`¿Eliminar la venta de ${sale.customerName} por ${money(sale.total)}? Lo vendido vuelve al inventario. Esto no se puede deshacer.`)) return false;
+    try { await services.deleteSale(sale.id); setData(current => ({ ...current, sales: current.sales.filter(value => value.id !== sale.id), total: Math.max(0, current.total - 1) })); setOpenSale(null); showToast('Venta eliminada', 'success'); return true; }
+    catch (err) { showToast(err.message || 'No se pudo eliminar la venta.', 'error'); return false; }
+  };
   useEffect(() => {
     const controller = new AbortController();
     (async () => { const first = await services.fetchSales(1, controller.signal); const sales = [...first.sales]; for (let next = 2; next <= first.pages; next += 1) { const result = await services.fetchSales(next, controller.signal); sales.push(...result.sales); } return { ...first, sales }; })().then(result => { if (!controller.signal.aborted) { setData(result); setError(''); } }).catch(err => { if (!controller.signal.aborted) setError(err.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -62,12 +68,13 @@ export default function SalesPage({ services = defaultServices }) {
         </button>
       </li>)}</ul> : data.sales.length ? <div className="admin-block-empty"><p>{query ? `Ninguna venta de ${monthLabel} coincide con «${query}».` : `No hay ventas en ${monthLabel}.`}</p>{query && <button type="button" className="admin-text-link" onClick={() => setSearch('')}>Borrar búsqueda</button>}</div> : <div className="admin-block-empty"><p>Todavía no hay ventas registradas.</p><button type="button" className="admin-text-link" onClick={() => setAdding(true)}>Registrar la primera</button></div>}
     </>}
-    <SaleDetail sale={openSale} onClose={() => setOpenSale(null)} />
+    <SaleDetail sale={openSale} onClose={() => setOpenSale(null)} onDelete={removeSale} />
   </section>;
 }
 
 /** Small window with one sale: who keeps it, when, the pieces and the margin. */
-function SaleDetail({ sale, onClose }) {
+function SaleDetail({ sale, onClose, onDelete }) {
+  const [busy, setBusy] = useState(false);
   const profit = sale ? Number(sale.total) - Number(sale.totalCost) : 0;
   return <Modal open={Boolean(sale)} onClose={onClose} title="Venta" className="money-detail-dialog">
     {sale && <div className="money-detail">
@@ -82,6 +89,7 @@ function SaleDetail({ sale, onClose }) {
         <div className={profit < 0 ? 'is-loss' : ''}><dt>{profit < 0 ? 'Pérdida' : 'Ganancia'}</dt><dd>{money(Math.abs(profit))}</dd></div>
         {sale.note && <div><dt>Nota</dt><dd>{sale.note}</dd></div>}
       </dl>
+      {onDelete && <button type="button" className="admin-danger-link" disabled={busy} onClick={async () => { setBusy(true); await onDelete(sale); setBusy(false); }}><Trash2 size={16} aria-hidden="true" />{busy ? 'Eliminando…' : 'Eliminar venta'}</button>}
     </div>}
   </Modal>;
 }

@@ -41,6 +41,11 @@ const saveItem = async (method, id, formData) => {
 export const createInventoryItem = formData => saveItem('POST', '', formData);
 export const updateInventoryItem = (id, formData) => saveItem('PUT', id, formData);
 
+export const deleteInventoryItem = async id => {
+  const response = await fetch(`${API_BASE_URL}/inventory/${encodeURIComponent(id)}`, { method: 'DELETE', headers: await authHeaders() });
+  await responseData(response);
+};
+
 export const addInventoryMovement = async (id, movement) => {
   const response = await fetch(`${API_BASE_URL}/inventory/${encodeURIComponent(id)}/movements`, {
     method: 'POST', headers: { ...await authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(movement),

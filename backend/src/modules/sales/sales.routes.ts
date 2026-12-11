@@ -13,4 +13,7 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   res.status(201).json({ ok: true, sale: await service.create(req.body, req.user!) });
 });
+router.delete('/:id', async (req, res) => {
+  res.json({ ok: true, ...await service.remove(String(req.params.id)) });
+});
 export default router;

@@ -67,6 +67,23 @@ export class SalesService {
     return { sales: sales.map(sale => ({ ...sale, lines: sale.lines.map(presentSaleLine) })), total, page, pages: Math.max(1, Math.ceil(total / take)) };
   }
 
+  // Permanent delete of a sale: what it took from inventory goes back to stock, then its lines go.
+  // Finance totals are computed from sales, so they update on their own.
+  async remove(id: string) {
+    return this.transact(async tx => {
+      const sale = await tx.sale.findUnique({ where: { id }, include: { movements: true } });
+      if (!sale) throw new SaleError('Venta no encontrada.', 404);
+      for (const movement of [...sale.movements].sort((a, b) => a.itemId.localeCompare(b.itemId))) {
+        const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id: movement.itemId } });
+        await tx.inventoryItem.update({ where: { id: item.id }, data: { stock: item.stock.sub(movement.quantity) } });
+      }
+      await tx.inventoryMovement.deleteMany({ where: { saleId: id } });
+      await tx.saleLine.deleteMany({ where: { saleId: id } });
+      await tx.sale.delete({ where: { id } });
+      return { id };
+    });
+  }
+
   async create(input: unknown, actor: { sub: string; name: string }) {
     const parsed = parseSale(input);
     const requestHash = createHash('sha256').update(JSON.stringify({ ...parsed, actor: actor.sub })).digest('hex');

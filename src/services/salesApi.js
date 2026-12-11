@@ -9,4 +9,5 @@ async function request(path, options = {}) {
   return data;
 }
 export const fetchSales = (page, signal) => request(`?page=${page}`, { signal });
+export const deleteSale = id => request(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const createSale = payload => request('', { method: 'POST', body: JSON.stringify(payload) });

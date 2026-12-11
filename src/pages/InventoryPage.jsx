@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
-import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
+import { addInventoryMovement, createInventoryItem, deleteInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
 import ProductImage from '../components/ProductImage';
 import InventoryTable from '../components/InventoryTable';
 import InventoryMovementForm from '../components/InventoryMovementForm';
@@ -34,7 +34,7 @@ const numberRules = [
   ['unitCost', 'El costo no puede ser negativo.'], ['salePrice', 'El precio no puede ser negativo.'],
 ];
 
-function ItemForm({ item, onSaved, onCancel, onMovement }) {
+function ItemForm({ item, onSaved, onCancel, onMovement, onDeleted }) {
   const { showToast } = useToast();
   const [initialForm] = useState(() => item ? { ...emptyForm, ...item } : emptyForm);
   const [form, setForm] = useDraftState(`inventory:item:${item?.id || 'new'}`, initialForm);
@@ -82,6 +82,14 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
   };
   const confirmDiscard = () => !dirty || window.confirm('¿Descartar los cambios del insumo? Se perderá lo que escribiste.');
   const cancel = () => { if (busy) return; if (confirmDiscard()) onCancel(); };
+  // Permanent: asks first, names the article, and keeps the page if the server refuses (e.g. used in a sale).
+  const remove = async () => {
+    if (lock.current || !window.confirm(`¿Eliminar «${inventoryName(item)}» del inventario? Se borran también sus movimientos. Esto no se puede deshacer.`)) return;
+    lock.current = true; setBusy(true); setFormError('');
+    try { await deleteInventoryItem(item.id); showToast('Artículo eliminado', 'success'); onDeleted(item); }
+    catch (error) { setFormError(error.message || 'No se pudo eliminar el artículo.'); showToast(error.message, 'error'); }
+    finally { lock.current = false; setBusy(false); }
+  };
   const submit = async event => {
     event.preventDefault(); if (lock.current) return;
     setFormError('');
@@ -139,6 +147,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     </fieldset>
     {formError && <p role="alert" className="product-editor-error mt-4">{formError}</p>}
     <div className="inventory-form-actions"><button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div>
+    {item && <div className="inventory-delete"><button type="button" className="admin-danger-link" disabled={busy} onClick={remove}><Trash2 size={16} aria-hidden="true" />Eliminar artículo</button></div>}
   </form>
   {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
   </>;
@@ -192,12 +201,13 @@ export default function InventoryPage() {
     sale: sum.sale + Math.round(Number(item.stock) * Number(item.salePrice) * 100),
   }), { cost: 0, sale: 0 });
   const filteredView = filtered.length !== items.length;
+  const removed = item => { setItems(current => current.filter(value => value.id !== item.id)); closeForm(); };
   const saved = item => { setItems(current => current.some(value => value.id === item.id) ? current.map(value => value.id === item.id ? item : value) : [item, ...current]); closeForm(); };
   const openMovement = (item, type) => setMovement({ item, type, quantity: '', note: '' });
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
-    {editing !== undefined ? <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
+    {editing !== undefined ? <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} onDeleted={removed} /> : <>
     <div className="admin-toolbar admin-page-heading inventory-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div>
     <button type="button" className={`inventory-cost-toggle${showCost ? ' is-on' : ''}`} aria-pressed={showCost} aria-label={showCost ? 'Ocultar el costo de los artículos' : 'Ver también el costo de los artículos'} title={showCost ? 'Ocultar costo' : 'Ver costo'} onClick={toggleCost}>{showCost ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}</button><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
     <>

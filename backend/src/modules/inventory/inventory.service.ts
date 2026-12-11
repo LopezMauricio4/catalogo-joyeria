@@ -142,6 +142,20 @@ export class InventoryService {
     });
   }
 
+  // Permanent delete of an article with its stock history. Articles used in a registered sale cannot go:
+  // that sale must be deleted first so sales and finance totals stay true.
+  async remove(id: string) {
+    return this.transact(async transaction => {
+      const item = await transaction.inventoryItem.findUnique({ where: { id }, select: { id: true, _count: { select: { saleLines: true } } } });
+      if (!item) throw new InventoryError('Artículo de inventario no encontrado.', 404);
+      if (item._count.saleLines) throw new InventoryError('Este artículo está en ventas registradas. Elimina primero esas ventas desde Ventas.', 409);
+      await transaction.inventoryMovement.deleteMany({ where: { itemId: id } });
+      await transaction.productComponent.deleteMany({ where: { itemId: id } });
+      await transaction.inventoryItem.delete({ where: { id } });
+      return { id };
+    });
+  }
+
   async movements(id: string) {
     const item = await this.db.inventoryItem.findUnique({ where: { id }, select: { id: true } });
     if (!item) throw new InventoryError('Artículo de inventario no encontrado.', 404);
