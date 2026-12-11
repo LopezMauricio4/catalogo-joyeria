@@ -50,13 +50,25 @@ export default function InventoryTable({ items, categories, categoryLabel, onEdi
   const groups = [...categories, 'otros'].filter((key, index, list) => list.indexOf(key) === index)
     .map(key => ({ key, rows: items.filter(item => (known.has(item.category) ? item.category : 'otros') === key).sort(order) }))
     .filter(group => group.rows.length);
-  // On a computer the groups split into two side-by-side tables of about the same height, keeping their order.
+  // On a computer the list splits into two side-by-side tables of about the same height, keeping its order.
+  // A long group (or the only one) is cut in the middle and continues at the top of the second column.
   const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
   const height = group => 1 + (collapsed.has(group.key) ? 0 : group.rows.length);
   const total = groups.reduce((sum, group) => sum + height(group), 0);
+  const halves = [[], []];
   let filled = 0;
-  const split = wide && groups.length > 1 ? groups.findIndex(group => (filled += height(group)) >= total / 2) + 1 : groups.length;
-  const halves = [groups.slice(0, split), groups.slice(split)].filter(half => half.length);
+  for (const group of groups) {
+    const left = Math.ceil(total / 2) - filled;
+    if (!wide || total < 4 || left <= 0) halves[wide && total >= 4 ? 1 : 0].push(group);
+    else if (height(group) <= left) halves[0].push(group);
+    else if (left <= 1 || collapsed.has(group.key)) halves[1].push(group);
+    else {
+      halves[0].push({ ...group, rows: group.rows.slice(0, left - 1), all: group.rows });
+      halves[1].push({ ...group, rows: group.rows.slice(left - 1), all: group.rows, continued: true });
+    }
+    filled += Math.min(height(group), Math.max(left, 0));
+  }
+  if (!halves[1].length) halves.pop();
 
   return <>
     <div className={`stock-table-columns${halves.length > 1 ? ' is-split' : ''}`}>{halves.map((half, index) => renderTable(half, index))}</div>
@@ -79,14 +91,15 @@ export default function InventoryTable({ items, categories, categoryLabel, onEdi
     </tr></thead>
     {tableGroups.map(group => {
       const open = !collapsed.has(group.key);
-      const groupId = `${id}-${group.key}`;
-      const value = group.rows.filter(item => item.active !== false).reduce((sum, item) => sum + Math.round(Number(item.stock) * Number(item.salePrice) * 100), 0);
+      const groupId = `${id}-${group.key}${group.continued ? '-2' : ''}`;
+      const groupRows = group.all || group.rows;
+      const value = groupRows.filter(item => item.active !== false).reduce((sum, item) => sum + Math.round(Number(item.stock) * Number(item.salePrice) * 100), 0);
       return <tbody key={group.key} id={groupId} className={open ? '' : 'is-collapsed'}>
         <tr className="stock-table-group"><th scope="rowgroup" colSpan={shown.length + 1}>
           <button type="button" aria-expanded={open} aria-controls={groupId} onClick={() => toggleGroup(group.key)}>
             <ChevronDown size={18} aria-hidden="true" className="stock-table-chevron" />
-            <span className="stock-table-group-name">{categoryLabel(group.key)}</span>
-            <span className="stock-table-group-meta">{group.rows.length} · {formatCop(value / 100)}</span>
+            <span className="stock-table-group-name">{categoryLabel(group.key)}{group.continued && <small> (continuación)</small>}</span>
+            <span className="stock-table-group-meta">{groupRows.length} · {formatCop(value / 100)}</span>
           </button>
         </th></tr>
         {open && group.rows.map(item => {
