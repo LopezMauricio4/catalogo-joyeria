@@ -549,3 +549,6 @@
 .photo-strip .editor-image-remove::before { content:''; position:absolute; inset:-10px; }
 .photo-strip .editor-image-remove:hover, .photo-strip .editor-image-remove:active { background:rgb(7 23 18 / .8); }
 .photo-strip .editor-image-tile, .photo-strip-tile { position:relative; }
+/* "Agregar artículo" as its own page, like "Agregar producto". */
+.inventory-new-page .inventory-form { margin-top:0; }
+.inventory-new-title { font-family:var(--font-display); font-size:clamp(32px, 6vw, 44px); font-weight:300; line-height:1.1; color:var(--color-ink-soft); }

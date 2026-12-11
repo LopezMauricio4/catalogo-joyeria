@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ImagePlus, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ImagePlus, Plus, X } from 'lucide-react';
 import AdminFilterRow from '../components/AdminFilterRow';
 import { useToast } from '../hooks/useToast';
 import { addInventoryMovement, createInventoryItem, fetchInventory, updateInventoryItem } from '../services/inventoryApi';
@@ -100,8 +100,7 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     finally { lock.current = false; setBusy(false); }
   };
   const numberField = (name, label, { help, ...props } = {}, helpId) => <label className="inventory-field"><span>{label}</span><input type="number" inputMode="decimal" min="0" name={name} value={form[name] ?? ''} onChange={update} {...props} {...fieldProps(errors, name, helpId)} />{help}<FieldError id={`${name}-error`} message={errors[name]} /></label>;
-  return <BottomSheet open onClose={onCancel} confirmClose={confirmDiscard} dismissible={!busy} title={item ? item.name : 'Agregar insumo'} closeLabel="Cerrar formulario" className="admin-operation-sheet inventory-item-sheet">
-  <div className="inventory-item-sheet-body">
+  const content = <>
   <form ref={formRef} className="inventory-form admin-form-compact" onSubmit={submit} noValidate>
     <fieldset disabled={busy} className="inventory-form-fields">
     <AdminFormSections labels={["Foto", "Datos y variantes", "Existencias y precios"]}>
@@ -143,7 +142,15 @@ function ItemForm({ item, onSaved, onCancel, onMovement }) {
     <div className="inventory-form-actions"><button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : item ? 'Guardar cambios' : 'Crear artículo'}</button><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div>
   </form>
   {item && <section className="inventory-form admin-form-compact inventory-history-card" aria-labelledby="inventory-history-title"><h3 id="inventory-history-title" className="admin-form-section-title">Historial de movimientos</h3><InventoryHistory item={item} /></section>}
-  </div>
+  </>;
+  // A new article opens as its own page, like "Agregar producto"; an existing one opens in a window over the list.
+  if (!item) return <div className="inventory-new-page">
+    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><h1 className="inventory-new-title">Agregar artículo</h1>
+      <button type="button" disabled={busy} onClick={cancel} className="admin-text-link"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Volver al inventario</button></div>
+    {content}
+  </div>;
+  return <BottomSheet open onClose={onCancel} confirmClose={confirmDiscard} dismissible={!busy} title={item.name} closeLabel="Cerrar formulario" className="admin-operation-sheet inventory-item-sheet">
+  <div className="inventory-item-sheet-body">{content}</div>
   </BottomSheet>;
 }
 
@@ -188,8 +195,9 @@ export default function InventoryPage() {
   const submitMovement = async data => { const item = await addInventoryMovement(movement.item.id, data); setItems(current => current.map(value => value.id === item.id ? item : value)); setEditing(current => current?.id === item.id ? item : current); setMovement({ item: null }); showToast('Existencias actualizadas', 'success'); };
   return <section className="admin-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
+    {editing === null ? <ItemForm key="new" item={null} onMovement={openMovement} onSaved={saved} onCancel={closeForm} /> : <>
     <div className="admin-toolbar admin-page-heading"><div><h1>Inventario</h1><p>Insumos, variantes, costos y movimientos de stock.</p></div><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setEditing(null)}><Plus size={18} aria-hidden="true" />Agregar artículo</button></div></div>
-    {editing !== undefined && <ItemForm key={editing?.id || 'new'} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} />}
+    {editing && <ItemForm key={editing.id} item={editing} onMovement={openMovement} onSaved={saved} onCancel={closeForm} />}
     <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar insumos" placeholder="Nombre del insumo…" filters={[
         { label: 'Material', value: material, onChange: setMaterial, weight: 1.15, options: [['', 'Material'], ['oro', 'Oro'], ['oro laminado', 'Laminado']] },
@@ -206,6 +214,7 @@ export default function InventoryPage() {
         : filtered.length ? <ul className="inventory-tile-grid">{filtered.map(item => <InventoryCard key={item.id} item={item} onEdit={setEditing} />)}</ul>
         : <div className="admin-block-empty"><p>{items.length ? 'Ningún artículo coincide con estos filtros.' : 'Todavía no hay artículos en el inventario.'}</p>{items.length ? <button type="button" className="admin-text-link" onClick={() => { setSearch(''); setCategory(''); setMaterial(''); setStatus('all'); }}>Quitar filtros</button> : <button type="button" className="admin-text-link" onClick={() => setEditing(null)}>Agregar el primero</button>}</div>}
     </>
+    </>}
     {movement.item && <InventoryMovementForm key={movement.item.id} item={movement.item} initialType={movement.type} onSave={submitMovement} onClose={() => setMovement({ item: null })} />}
   </section>;
 }

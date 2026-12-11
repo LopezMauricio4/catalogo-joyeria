@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useDraftState } from '../hooks/useDraftState';
 import { inventoryName } from '../utils/inventoryName';
 import { formatCop as money } from '../utils/adminFormat';
@@ -73,8 +74,11 @@ export default function SaleForm({ onSaved, onCancel, services }) {
   const update = event => { setForm(current => ({ ...current, [event.target.name]: event.target.value })); clearError(event.target.name); };
   const dirty = lines.length > 0 || Boolean(draft.id) || Boolean(form.customerName || form.customerPhone || form.note || form.total);
   const cancel = () => { if (!dirty || window.confirm('¿Descartar esta venta? Se perderán los datos escritos.')) onCancel(); };
-  return <form ref={formRef} className="inventory-form sales-form admin-form-compact" onSubmit={submit} noValidate>
-    <h2>Registrar venta</h2>
+  // Its own page, like "Agregar producto" and "Agregar artículo".
+  return <div className="inventory-new-page">
+  <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><h1 className="inventory-new-title">Registrar venta</h1>
+    <button type="button" disabled={busy} onClick={cancel} className="admin-text-link"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Volver a ventas</button></div>
+  <form ref={formRef} className="inventory-form sales-form admin-form-compact" onSubmit={submit} noValidate>
     <fieldset disabled={busy || loading || Boolean(loadError)} className="sale-form-body">
       <section className="sale-form-section" aria-labelledby="sale-customer">
         <h3 id="sale-customer">Cliente</h3>
@@ -117,5 +121,6 @@ export default function SaleForm({ onSaved, onCancel, services }) {
       <button className="luxury-btn luxury-btn-primary" type="submit" disabled={busy || loading || Boolean(loadError)}>{busy ? 'Registrando…' : 'Registrar venta'}</button>
       <button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={cancel}>Cancelar</button>
     </div>
-  </form>;
+  </form>
+  </div>;
 }

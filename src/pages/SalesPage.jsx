@@ -44,7 +44,7 @@ export default function SalesPage({ services = defaultServices }) {
   const shown = data.sales.filter(sale => monthKey(new Date(sale.occurredAt)) === month && (!query || normalizeText(sale.customerName).includes(normalizeText(query)) || (digits(query) && digits(sale.customerPhone).includes(digits(query)))));
   return <section className="admin-page sales-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
-    <div className="admin-toolbar admin-page-heading"><div><h1>Ventas</h1><p>Ventas confirmadas y materiales vendidos.</p></div>{!adding && <div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />Registrar venta</button></div>}</div>
+    {!adding && <div className="admin-toolbar admin-page-heading"><div><h1>Ventas</h1><p>Ventas confirmadas y materiales vendidos.</p></div><div className="admin-heading-actions"><button type="button" className="luxury-btn luxury-btn-primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />Registrar venta</button></div></div>}
     {adding ? <SaleForm services={services} onCancel={() => setAdding(false)} onSaved={() => { showToast('Venta registrada e inventario actualizado', 'success'); setAdding(false); setLoading(true); setRevision(n => n + 1); }} /> : <>
       <AdminFilterRow search={search} onSearch={setSearch} searchLabel="Buscar por cliente o teléfono" placeholder="Cliente o teléfono…" filters={[
         { label: 'Mes', value: month, onChange: setMonth, options: months.map(key => [key, monthName(key).replace(/^./, letter => letter.toLocaleUpperCase('es'))]) },
