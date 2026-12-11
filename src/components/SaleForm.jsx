@@ -100,16 +100,18 @@ export default function SaleForm({ onSaved, onCancel, services }) {
         </div>
         <FieldError id="article-error" message={errors.article} />
         <FieldError id="quantity-error" message={errors.quantity} />
-        {rows.length > 0 ? <ul className="sale-items-summary" aria-label="Artículos de la venta">
-          {rows.map(row => <li className="sale-line-row" key={row.id}>
-            <div className="sale-line-name"><strong>{row.item && inventoryName(row.item)}</strong><span>{materialNames[row.item?.material] || row.item?.material} · {row.quantity} {unitLabel(row.quantity, row.item?.unit)}</span></div>
-            <dl className="sale-line-values">
-              <div><dt>Costo</dt><dd>{money(cents(Number(row.item?.unitCost || 0) * row.quantity) / 100)}</dd></div>
-              <div><dt>Venta</dt><dd>{money(cents(Number(row.item?.salePrice || 0) * row.quantity) / 100)}</dd></div>
-            </dl>
-            <button type="button" className="sale-line-remove" aria-label={`Quitar ${row.item ? inventoryName(row.item) : 'artículo'}`} onClick={() => setLines(current => current.filter(line => line.id !== row.id))}><X size={18} aria-hidden="true" /></button>
-          </li>)}
-        </ul> : null}
+        {rows.length > 0 ? <table className="sale-lines-table">
+          <caption className="sr-only">Artículos de la venta</caption>
+          <thead><tr><th scope="col">Artículo</th><th scope="col">Cant.</th><th scope="col">Costo</th><th scope="col">Venta</th><th scope="col"><span className="sr-only">Quitar</span></th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.id}>
+            <th scope="row"><strong>{row.item && inventoryName(row.item)}</strong><span>{materialNames[row.item?.material] || row.item?.material}</span></th>
+            <td>{row.quantity}{['unidad', 'par'].includes(row.item?.unit) ? '' : ` ${unitLabel(row.quantity, row.item?.unit)}`}</td>
+            <td>{money(cents(Number(row.item?.unitCost || 0) * row.quantity) / 100)}</td>
+            <td>{money(cents(Number(row.item?.salePrice || 0) * row.quantity) / 100)}</td>
+            <td><button type="button" className="sale-line-remove" aria-label={`Quitar ${row.item ? inventoryName(row.item) : 'artículo'}`} onClick={() => setLines(current => current.filter(line => line.id !== row.id))}><X size={18} aria-hidden="true" /></button></td>
+          </tr>)}</tbody>
+          {rows.length > 1 && <tfoot><tr><th scope="row">Total</th><td>{rows.reduce((sum, row) => sum + row.quantity, 0)}</td><td>{money(rows.reduce((sum, row) => sum + cents(Number(row.item?.unitCost || 0) * row.quantity), 0) / 100)}</td><td>{money(rows.reduce((sum, row) => sum + cents(Number(row.item?.salePrice || 0) * row.quantity), 0) / 100)}</td><td /></tr></tfoot>}
+        </table> : null}
       </section>
       <section className="sale-form-section" aria-labelledby="sale-total">
         <h3 id="sale-total">Total y nota</h3>

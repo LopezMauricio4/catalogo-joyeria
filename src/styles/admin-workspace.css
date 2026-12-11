@@ -552,19 +552,19 @@
 /* "Agregar artículo" as its own page, like "Agregar producto". */
 .inventory-new-page .inventory-form { margin-top:0; }
 .inventory-new-title { font-family:var(--font-display); font-size:clamp(32px, 6vw, 44px); font-weight:300; line-height:1.1; color:var(--color-ink-soft); }
-/* Sale lines: name and material, the cost and sale value of the quantity, and an X to remove. */
-.sales-form .sale-line-row { display:grid; grid-template-columns:minmax(0,1fr) auto 48px; align-items:center; gap:8px 12px; padding:8px 4px 8px 12px; border:1px solid var(--admin-border); border-radius:8px; }
-.sale-line-name { display:grid; gap:2px; min-width:0; }
-.sale-line-name strong { font-size:15px; font-weight:600; color:var(--color-ink-soft); overflow-wrap:anywhere; }
-.sale-line-name span { font-size:13px; color:var(--color-ink-muted); }
-.sale-line-values { display:grid; grid-template-columns:repeat(2, auto); gap:12px; margin:0; text-align:right; }
-.sale-line-values dt { font-size:12px; color:var(--color-ink-muted); }
-.sale-line-values dd { margin:0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+/* Sale lines as a table: the column titles once at the top, one row per article, an X to remove. */
+.sale-lines-table { width:100%; margin-top:12px; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+.sale-lines-table thead th { padding:0 6px 6px; border-bottom:1px solid var(--admin-border); font-size:12px; font-weight:500; color:var(--color-ink-muted); text-align:right; white-space:nowrap; }
+.sale-lines-table thead th:first-child { padding-left:0; text-align:left; }
+.sale-lines-table tbody tr { border-bottom:1px solid var(--admin-border); }
+.sale-lines-table :is(tbody, tfoot) :is(th, td) { padding:6px; vertical-align:middle; text-align:right; white-space:nowrap; }
+.sale-lines-table :is(tbody, tfoot) th { padding-left:0; text-align:left; white-space:normal; }
+.sale-lines-table tbody th strong { display:block; font-size:14px; font-weight:600; color:var(--color-ink-soft); overflow-wrap:anywhere; }
+.sale-lines-table tbody th span { display:block; font-size:12px; font-weight:400; color:var(--color-ink-muted); }
+.sale-lines-table tbody td:not(:last-child) { font-weight:600; }
+.sale-lines-table tfoot :is(th, td) { padding-top:8px; font-weight:600; color:var(--color-ink-soft); }
+.sale-lines-table :is(th, td):last-child { width:48px; padding:0; }
 .sale-line-remove { display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:0; border-radius:50%; background:transparent; color:var(--color-ink-muted); cursor:pointer; transition:background-color 120ms ease; }
 .sale-line-remove:hover, .sale-line-remove:active { background:#f3e6e3; color:#9b2c1f; }
 .sale-line-remove:focus-visible { outline:2px solid var(--color-forest-800); outline-offset:2px; }
-@media (max-width: 420px) {
-  .sales-form .sale-line-row { grid-template-columns:minmax(0,1fr) 48px; }
-  .sale-line-values { grid-row:2; grid-column:1; justify-content:start; text-align:left; gap:20px; }
-  .sale-line-remove { grid-row:1 / span 2; grid-column:2; }
-}
+@media (max-width: 380px) { .sale-lines-table { font-size:12px; } .sale-lines-table tbody th strong { font-size:13px; } .sale-lines-table :is(thead, tbody, tfoot) :is(th, td) { padding-inline:3px; } }
