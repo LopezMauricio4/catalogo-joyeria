@@ -27,6 +27,14 @@
       "destination": "/api"
     },
     {
+      "source": "/laminado",
+      "destination": "/laminado.html"
+    },
+    {
+      "source": "/oro-18k",
+      "destination": "/oro-18k.html"
+    },
+    {
       "source": "/",
       "destination": "/index.html"
     },

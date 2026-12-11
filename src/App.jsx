@@ -161,6 +161,9 @@ function App() {
           <Suspense fallback={<p className="p-8" role="status">Cargando página…</p>}>
             <Routes>
               <Route path="/" element={<Home products={products} isLoading={isLoadingProducts} error={productsError} />} />
+              {/* Short links to share one material's catalogue; their preview comes from the built laminado.html / oro-18k.html. */}
+              <Route path="/laminado" element={<Navigate to="/catalogo?material=laminado" replace />} />
+              <Route path="/oro-18k" element={<Navigate to="/catalogo?material=oro-18k" replace />} />
               <Route path="/catalogo" element={<Catalog products={products} isLoading={isLoadingProducts} error={productsError} isSearching={searchOpen} />} />
               <Route path="/p/:code" element={<ShortProductRoute />} />
               <Route path="/producto/:id" element={isLoadingProducts ? <p className="p-8" role="status">Cargando producto…</p> : <ProductDetail products={products} error={productsError} cart={cart} />} />

@@ -11,6 +11,7 @@ import usePressFeedback from '../hooks/usePressFeedback';
 import { categories } from '../data/mockProducts';
 import { filterProducts, readCollectionFilters, resetCollectionFilters, validatePriceRange, formatPrice, categoriesWithProducts, pricePresets, sortOptions, materialNames } from '../utils/catalog';
 import WhatsAppAdvisorButton from "../components/WhatsAppAdvisorButton";
+import ShareLinks from "../components/ShareLinks";
 
 // One real line per material under the title, so the difference is clear at a glance.
 const materialNotes = {
@@ -129,7 +130,7 @@ export default function Catalog({ products, isLoading = false, error = '', isSea
       {isSearching && <h1 className="sr-only">Buscar joyas</h1>}
       {!isSearching && <>
       <header className="catalog-intro catalog-material-intro">
-        <div><h1>Catálogo de joyas</h1><p className="catalog-material-note">{materialNotes[filters.material]}</p></div>
+        <div className="catalog-intro-title"><h1>Catálogo de joyas</h1><p className="catalog-material-note">{materialNotes[filters.material]}</p><ShareLinks /></div>
         <div ref={introPicker} className="catalog-intro-picker">{materialPicker}</div>
       </header>
       </>}

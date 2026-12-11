@@ -1550,3 +1550,18 @@ html { scrollbar-color:var(--color-forest-600) var(--color-ivory); }
   .home-material-card-action { min-height: 40px; font-size: 13px; }
   .home-material-section .grid { gap: 12px; }
 }
+/* Link icon in the catalogue heading: a short list of store links to share or copy. */
+.catalog-intro-title { position:relative; flex:1 1 auto; min-width:0; padding-right:56px; }
+.share-links-button { position:absolute; top:0; right:0; display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:1px solid color-mix(in srgb, currentColor 28%, transparent); border-radius:50%; background:transparent; color:inherit; cursor:pointer; transition:background-color 120ms ease; }
+.share-links-button:hover, .share-links-button:active { background:color-mix(in srgb, currentColor 10%, transparent); }
+.share-links-button:focus-visible { outline:2px solid var(--color-gold-400, #c9a34a); outline-offset:2px; }
+.share-links-dialog .shop-dialog-header h2 { font-size:24px; }
+.share-links-list { display:grid; gap:8px; margin:16px 0 0; padding:0; list-style:none; }
+.share-links-list li { display:flex; gap:8px; }
+.share-links-main { flex:1; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:8px 14px; border:1px solid var(--color-line); border-radius:10px; background:var(--color-ivory-soft, #fffdf9); color:var(--color-ink-soft); text-align:left; cursor:pointer; transition:background-color 120ms ease; }
+.share-links-main span { display:grid; gap:2px; min-width:0; }
+.share-links-main strong { font-size:15px; font-weight:600; }
+.share-links-main small { font-size:13px; color:var(--color-ink-muted); overflow-wrap:anywhere; }
+.share-links-copy { flex:0 0 56px; display:inline-flex; align-items:center; justify-content:center; min-height:56px; border:1px solid var(--color-line); border-radius:10px; background:var(--color-ivory-soft, #fffdf9); color:var(--color-ink-soft); cursor:pointer; transition:background-color 120ms ease; }
+.share-links-main:active, .share-links-copy:active, .share-links-main:hover, .share-links-copy:hover { background:#eef3ef; }
+@media (max-width:767px) { .catalog-material-intro > .catalog-intro-title { align-self:stretch; width:100%; max-width:none; } }
