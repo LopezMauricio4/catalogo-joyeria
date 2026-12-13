@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FinanceService, parseExpense, parseTransfer, personTotals } from '../modules/finance/finance.service.js';
+import { FinanceService, parseExpense, parseOpening, parseTransfer, pendingFor, personTotals } from '../modules/finance/finance.service.js';
 
 const key = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -35,22 +35,32 @@ test('valida gastos y transferencias', () => {
   assert.equal(parseTransfer({ requestKey: key, toUserId: 'k', amount: '200000.5', note: ' Pago ' }).note, 'Pago');
 });
 
-test('saldos iniciales: guarda cada socio y deja fuera las entradas anteriores', async () => {
-  const saved: Record<string, string> = {};
-  const updates: any[] = [];
-  const fake = (over: any = {}) => ({
-    financeMember: { upsert: async () => {}, findMany: async () => [], findUnique: async ({ where }: any) => where.userId === 'x' ? null : { userId: where.userId, name: where.userId } },
-    financeCycle: { findFirst: async () => ({ id: 'c', number: over.number ?? 1, openedAt: new Date(0), closedAt: null }), update: async ({ data }: any) => { updates.push(data); } },
-    cycleBalance: { findMany: async () => [], upsert: async ({ create }: any) => { saved[create.userId] = create.opening.toString(); } },
-    sale: { findMany: async () => over.sales ?? [] }, expense: { findMany: async () => [] }, moneyTransfer: { findMany: async () => [] }, inventoryMovement: { findMany: async () => [] },
+test('saldo inicial en espera: se guarda una sola vez y pasa al socio cuando entra', async () => {
+  const rows: any[] = [{ cycleId: 'c', userId: 'm', name: 'Mauricio lopez', opening: '4400950' }];
+  const members: any[] = [{ userId: 'm', name: 'Mauricio lopez' }];
+  const db = (number = 1) => ({
+    financeMember: { upsert: async ({ create }: any) => { if (!members.some(row => row.userId === create.userId)) members.push(create); }, findMany: async () => members },
+    financeCycle: { findFirst: async () => ({ id: 'c', number, openedAt: new Date(0), closedAt: null }) },
+    cycleBalance: {
+      findMany: async ({ where }: any) => rows.filter(row => !where.userId || row.userId.startsWith(where.userId.startsWith)),
+      count: async ({ where }: any) => rows.filter(row => row.userId === where.userId).length,
+      create: async ({ data }: any) => { rows.push(data); },
+      updateMany: async ({ where, data }: any) => { rows.filter(row => row.userId === where.userId).forEach(row => Object.assign(row, data)); },
+    },
   });
-  const service = (over?: any) => new FinanceService((async (operation: any) => operation(fake(over))) as any);
-  const actor = { sub: 'a', name: 'A' };
-  await service().setOpening({ balances: [{ userId: 'a', amount: '4400950' }, { userId: 'b', amount: '0' }], restart: true }, actor);
-  assert.deepEqual(saved, { a: '4400950', b: '0' });
-  assert.equal(updates.length, 1);
-  await assert.rejects(service({ number: 2 }).setOpening({ balances: [{ userId: 'a', amount: '1' }] }, actor), (error: any) => error.status === 409);
-  await assert.rejects(service({ sales: [{}] }).setOpening({ balances: [{ userId: 'a', amount: '1' }], restart: true }, actor), (error: any) => error.status === 409);
-  await assert.rejects(service().setOpening({ balances: [{ userId: 'x', amount: '1' }] }, actor));
-  for (const amount of ['', '-5', 'abc', null]) await assert.rejects(service().setOpening({ balances: [{ userId: 'a', amount }] }, actor));
+  const service = (number?: number) => new FinanceService((async (operation: any) => operation(db(number))) as any);
+  const join = (actor: any) => (service() as any).join(actor, db());
+  const me = { sub: 'm', name: 'Mauricio lopez' };
+  await assert.rejects(service(2).setOpening({ name: 'Kevin', amount: '1592500' }, me), (error: any) => error.status === 409);
+  await service().setOpening({ name: 'Kevin', amount: '1592500' }, me);
+  assert.equal(rows[1].userId, 'pending:kevin');
+  for (const name of ['Kevin', 'KÉVIN', 'Mauricio']) await assert.rejects(service().setOpening({ name, amount: '1' }, me), (error: any) => error.status === 409);
+  await join({ sub: 'z', name: 'Otra persona' });
+  await join(me);
+  assert.equal(rows[1].userId, 'pending:kevin');
+  await join({ sub: 'k', name: 'Kevin Alirio' });
+  assert.deepEqual([rows[1].userId, rows[1].name, rows[1].opening.toString()], ['k', 'Kevin Alirio', '1592500']);
+  await assert.rejects(service().setOpening({ name: 'Kevin', amount: '1' }, me), (error: any) => error.status === 409);
+  assert.equal(pendingFor('kevin.almario@correo.test', [{ userId: 'pending:kevin' }])?.userId, 'pending:kevin');
+  for (const amount of ['', '0', '-5', 'abc', null]) assert.throws(() => parseOpening({ name: 'Ana', amount }));
 });

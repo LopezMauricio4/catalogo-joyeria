@@ -13,5 +13,4 @@ export const createExpense = payload => request('/expenses', { method: 'POST', b
 export const deleteExpense = id => request(`/expenses/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const createTransfer = payload => request('/transfers', { method: 'POST', body: JSON.stringify(payload) });
 export const deleteTransfer = id => request(`/transfers/${encodeURIComponent(id)}`, { method: 'DELETE' });
-export const saveOpening = payload => request('/opening', { method: 'PUT', body: JSON.stringify(payload) });
 export const closeCycle = cycle => request('/cycles/close', { method: 'POST', body: JSON.stringify({ cycle }) });

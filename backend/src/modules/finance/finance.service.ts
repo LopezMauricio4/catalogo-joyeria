@@ -39,18 +39,20 @@ export function parseTransfer(input: any) {
   return { requestKey: requestKey(input?.requestKey), toUserId, amount: amount(input?.amount), note: text(input?.note, 200) || null };
 }
 
-/** Starting money of each partner; zero is valid. `restart` leaves earlier stock entries out of the cycle. */
+/** Starting money of a partner who has not signed in yet, kept under their first name until they do. */
 export function parseOpening(input: any) {
-  const rows = Array.isArray(input?.balances) ? input.balances : [];
-  if (!rows.length || rows.length > 20) throw new FinanceError('Escribe el saldo de cada socio.');
-  const balances = rows.map((row: any) => {
-    const userId = text(row?.userId, 100);
-    if (!userId) throw new FinanceError('Socio no válido.');
-    return { userId, opening: Number(row?.amount) === 0 && String(row?.amount ?? '').trim() !== '' ? zero() : amount(row?.amount) };
-  }) as { userId: string; opening: Prisma.Decimal }[];
-  if (new Set(balances.map(row => row.userId)).size !== balances.length) throw new FinanceError('Hay un socio repetido.');
-  return { balances, restart: input?.restart === true };
+  const name = text(input?.name, 60);
+  if (!plain(name)) throw new FinanceError('Escribe el nombre del socio.');
+  return { name, userId: `${PENDING}${plain(name)}`, opening: amount(input?.amount) };
 }
+
+const PENDING = 'pending:';
+const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** The waiting balance that belongs to this person: its name is one of the words in theirs. */
+export const pendingFor = (name: string, rows: { userId: string }[]) => {
+  const words = plain(name).split(/[^a-z0-9]+/);
+  return rows.find(row => words.includes(row.userId.slice(PENDING.length)));
+};
 
 export type PersonTotals = { userId: string; name: string; opening: Prisma.Decimal; sales: Prisma.Decimal; expenses: Prisma.Decimal; reinvestments: Prisma.Decimal; transfersIn: Prisma.Decimal; transfersOut: Prisma.Decimal; balance: Prisma.Decimal };
 
@@ -119,6 +121,12 @@ export class FinanceService {
 
   private async join(actor: Actor, db: Db = prisma) {
     await db.financeMember.upsert({ where: { userId: actor.sub }, create: { userId: actor.sub, name: actor.name }, update: { name: actor.name } });
+    // A partner whose balance was waiting receives it the first time they sign in.
+    const waiting = await db.cycleBalance.findMany({ where: { userId: { startsWith: PENDING } }, select: { userId: true } });
+    const mine = pendingFor(actor.name, waiting);
+    if (mine && !await db.cycleBalance.count({ where: { userId: actor.sub } })) {
+      await db.cycleBalance.updateMany({ where: { userId: mine.userId }, data: { userId: actor.sub, name: actor.name } });
+    }
   }
 
   private async cycleRecords(cycle: { id: string; openedAt: Date; closedAt: Date | null }, db: Db) {
@@ -220,26 +228,17 @@ export class FinanceService {
     });
   }
 
-  /**
-   * Sets the money each partner starts with. Only in the first cycle: later ones carry it over on closing.
-   * With `restart`, the cycle begins now, so stock entries made while loading the inventory stop counting as purchases.
-   */
+  /** Leaves a starting balance waiting for a partner. It is written once and cannot be changed afterwards. */
   async setOpening(input: unknown, actor: Actor) {
-    const parsed = parseOpening(input);
+    const { name, userId, opening } = parseOpening(input);
     return this.transact(async tx => {
       await this.join(actor, tx);
       const cycle = await this.openCycle(tx);
       if (cycle.number !== 1) throw new FinanceError('Los saldos iniciales solo se ponen en el primer ciclo.', 409);
-      if (parsed.restart) {
-        const records = await this.cycleRecords(cycle, tx);
-        if (records.sales.length || records.expenses.length || records.transfers.length) throw new FinanceError('Ya hay ventas, gastos o envíos en este ciclo; no se puede empezar de nuevo.', 409);
-        await tx.financeCycle.update({ where: { id: cycle.id }, data: { openedAt: new Date() } });
-      }
-      for (const row of parsed.balances) {
-        const member = await tx.financeMember.findUnique({ where: { userId: row.userId } });
-        if (!member) throw new FinanceError('Esa persona no está en la sección de dinero.');
-        await tx.cycleBalance.upsert({ where: { cycleId_userId: { cycleId: cycle.id, userId: row.userId } }, create: { cycleId: cycle.id, userId: row.userId, name: member.name, opening: row.opening }, update: { opening: row.opening } });
-      }
+      const rows = await tx.cycleBalance.findMany({ where: { cycleId: cycle.id }, select: { userId: true, name: true } });
+      const members = await tx.financeMember.findMany({ select: { userId: true, name: true } });
+      if ([...rows, ...members].some(row => pendingFor(row.name, [{ userId }]))) throw new FinanceError('Esa persona ya está en Control; su saldo inicial no se puede cambiar.', 409);
+      await tx.cycleBalance.create({ data: { cycleId: cycle.id, userId, name, opening } });
     });
   }
 

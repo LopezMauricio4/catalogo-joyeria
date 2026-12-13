@@ -13,3 +13,6 @@ export function monthSummary(sales, now = new Date()) {
   const cost = inMonth.reduce((sum, sale) => sum + Number(sale.totalCost || 0), 0);
   return { count: inMonth.length, total, profit: total - cost };
 }
+
+/** A starting balance whose owner has not signed in yet. */
+export const isWaiting = person => person.userId.startsWith('pending:');
