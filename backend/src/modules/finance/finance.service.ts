@@ -5,7 +5,7 @@ export class FinanceError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-type Actor = { sub: string; name: string };
+type Actor = { sub: string; name: string; email?: string };
 type Db = Prisma.TransactionClient;
 const zero = () => new Prisma.Decimal(0);
 const D = (value: Prisma.Decimal.Value | null | undefined) => new Prisma.Decimal(value ?? 0);
@@ -39,19 +39,13 @@ export function parseTransfer(input: any) {
   return { requestKey: requestKey(input?.requestKey), toUserId, amount: amount(input?.amount), note: text(input?.note, 200) || null };
 }
 
-/** Starting money of a partner who has not signed in yet, kept under their first name until they do. */
-export function parseOpening(input: any) {
-  const name = text(input?.name, 60);
-  if (!plain(name)) throw new FinanceError('Escribe el nombre del socio.');
-  return { name, userId: `${PENDING}${plain(name)}`, opening: amount(input?.amount) };
-}
-
+// Starting balance of a partner who has not signed in yet: its user id is this prefix plus their first name.
 const PENDING = 'pending:';
 const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-/** The waiting balance that belongs to this person: its name is one of the words in theirs. */
+/** The waiting balance that belongs to this person: a word in their name or email starts with it. */
 export const pendingFor = (name: string, rows: { userId: string }[]) => {
   const words = plain(name).split(/[^a-z0-9]+/);
-  return rows.find(row => words.includes(row.userId.slice(PENDING.length)));
+  return rows.find(row => words.some(word => word.startsWith(row.userId.slice(PENDING.length))));
 };
 
 export type PersonTotals = { userId: string; name: string; opening: Prisma.Decimal; sales: Prisma.Decimal; expenses: Prisma.Decimal; reinvestments: Prisma.Decimal; transfersIn: Prisma.Decimal; transfersOut: Prisma.Decimal; balance: Prisma.Decimal };
@@ -104,8 +98,6 @@ async function serializable<T>(operation: (tx: Db) => Promise<T>): Promise<T> {
 }
 
 export class FinanceService {
-  constructor(private transact: typeof serializable = serializable) {}
-
   /** The open cycle; the very first time, cycle 1 starts now with every balance at zero. */
   private async openCycle(db: Db = prisma) {
     const open = await db.financeCycle.findFirst({ where: { closedAt: null } });
@@ -123,7 +115,7 @@ export class FinanceService {
     await db.financeMember.upsert({ where: { userId: actor.sub }, create: { userId: actor.sub, name: actor.name }, update: { name: actor.name } });
     // A partner whose balance was waiting receives it the first time they sign in.
     const waiting = await db.cycleBalance.findMany({ where: { userId: { startsWith: PENDING } }, select: { userId: true } });
-    const mine = pendingFor(actor.name, waiting);
+    const mine = pendingFor(`${actor.name} ${(actor.email ?? '').split('@')[0]}`, waiting);
     if (mine && !await db.cycleBalance.count({ where: { userId: actor.sub } })) {
       await db.cycleBalance.updateMany({ where: { userId: mine.userId }, data: { userId: actor.sub, name: actor.name } });
     }
@@ -225,20 +217,6 @@ export class FinanceService {
       if (transfer.fromUserId !== actor.sub) throw new FinanceError('Solo quien envió el dinero puede borrar la transferencia.', 403);
       if (transfer.cycle.closedAt) throw new FinanceError('No se puede borrar una transferencia de un ciclo cerrado.', 409);
       await tx.moneyTransfer.delete({ where: { id } });
-    });
-  }
-
-  /** Leaves a starting balance waiting for a partner. It is written once and cannot be changed afterwards. */
-  async setOpening(input: unknown, actor: Actor) {
-    const { name, userId, opening } = parseOpening(input);
-    return this.transact(async tx => {
-      await this.join(actor, tx);
-      const cycle = await this.openCycle(tx);
-      if (cycle.number !== 1) throw new FinanceError('Los saldos iniciales solo se ponen en el primer ciclo.', 409);
-      const rows = await tx.cycleBalance.findMany({ where: { cycleId: cycle.id }, select: { userId: true, name: true } });
-      const members = await tx.financeMember.findMany({ select: { userId: true, name: true } });
-      if ([...rows, ...members].some(row => pendingFor(row.name, [{ userId }]))) throw new FinanceError('Esa persona ya está en Control; su saldo inicial no se puede cambiar.', 409);
-      await tx.cycleBalance.create({ data: { cycleId: cycle.id, userId, name, opening } });
     });
   }
 
