@@ -48,4 +48,5 @@ export type InventoryMovementDTO = {
   quantity?: number | string;
   unitCost?: number | string;
   note?: string;
+  direction?: string;
 };

@@ -174,6 +174,30 @@ export function TransferForm({ people, balance, services, onSaved }) {
   </form>;
 }
 
+/** Starting money of each partner; only in the first cycle. */
+export function OpeningForm({ data, services, onCancel, onSaved }) {
+  const [values, setValues] = useState(() => Object.fromEntries(data.people.map(person => [person.userId, Number(person.opening) ? String(Number(person.opening)).replace('.', ',') : ''])));
+  const purchases = Number(data.totals.reinvestments);
+  // Stock loaded before starting looks like a purchase; it can be left out while nothing else was recorded.
+  const canRestart = purchases > 0 && !Number(data.totals.sales) && !data.expenses.length && !data.transfers.length;
+  const [restart, setRestart] = useState(true);
+  const { form, errors, failure, busy, submit, clear } = useMoneyForm(
+    () => Object.fromEntries(data.people.filter(person => !(parseAmount(values[person.userId]) >= 0)).map(person => [person.userId, 'Escribe cuánto dinero tiene. Si no tiene, pon 0.'])),
+    () => services.saveOpening({ balances: data.people.map(person => ({ userId: person.userId, amount: String(parseAmount(values[person.userId])) })), restart: canRestart && restart }),
+    onSaved,
+  );
+  const balance = person => (parseAmount(values[person.userId]) || 0) + Number(person.balance) - Number(person.opening) + (canRestart && restart ? Number(person.reinvestments) : 0);
+  const update = event => { const { name, value } = event.target; setValues(current => ({ ...current, [name]: value })); clear(name); };
+  return <form ref={form} className="money-dialog money-opening" onSubmit={submit} noValidate>
+    <p>Escribe el dinero con el que empieza cada uno.</p>
+    {data.people.map(person => <AmountField key={person.userId} id={`opening-${person.userId}`} name={person.userId} label={person.name} value={values[person.userId]} onChange={update} errors={errors} placeholder="Ej. 1.500.000" />)}
+    {canRestart && <label className="money-opening-restart"><input type="checkbox" checked={restart} onChange={event => setRestart(event.target.checked)} /><span>No descontar los {money(purchases)} de piezas agregadas hasta ahora: ya las tenía.</span></label>}
+    <dl className="money-dialog-balances" aria-live="polite">{data.people.map(person => <div key={person.userId}><dt>Saldo de {person.name}</dt><dd>{money(balance(person))}</dd></div>)}<div className="is-total"><dt>Disponible</dt><dd>{money(data.people.reduce((sum, person) => sum + balance(person), 0))}</dd></div></dl>
+    {failure && <p role="alert" className="product-editor-error">{failure}</p>}
+    <div className="money-dialog-actions"><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar saldos'}</button></div>
+  </form>;
+}
+
 const kinds = { expense: 'Gasto', reinvestment: 'Reinversión', transfer: 'Envío' };
 const signed = entry => `${entry.kind === 'transfer' ? '' : '− '}${money(Math.abs(entry.amount))}`;
 

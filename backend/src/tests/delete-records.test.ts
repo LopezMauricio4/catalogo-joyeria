@@ -41,3 +41,23 @@ test('borrar venta: devuelve al inventario lo vendido y elimina la venta', async
   assert.deepEqual(calls, ['movements', 'lines', 'sale']);
   await assert.rejects(new SalesService(fakeTransact({ sale: { findUnique: async () => null } })).remove('x'), (error: any) => error.status === 404);
 });
+
+test('ajuste: suma o resta existencias sin cambiar el costo ni contar como compra', async () => {
+  let stock = new Prisma.Decimal(10);
+  const created: any[] = [];
+  const updates: any[] = [];
+  const tx = {
+    inventoryItem: { findUnique: async () => ({ id: 'i1', stock, unitCost: new Prisma.Decimal(500) }), update: async ({ data }: any) => { stock = data.stock; updates.push(data); return data; } },
+    inventoryMovement: { create: async ({ data }: any) => { created.push(data); return data; } },
+  };
+  const service = new InventoryService(undefined, undefined, fakeTransact(tx));
+  await service.addMovement('i1', { type: 'ADJUSTMENT', quantity: '4', direction: 'in' });
+  assert.equal(stock.toString(), '14');
+  await service.addMovement('i1', { type: 'ADJUSTMENT', quantity: '6', direction: 'out' });
+  assert.equal(stock.toString(), '8');
+  await service.addMovement('i1', { type: 'ADJUSTMENT', quantity: '1' });
+  assert.equal(stock.toString(), '7');
+  assert.ok(created.every(row => row.type === 'ADJUSTMENT'));
+  assert.ok(updates.every(row => row.unitCost.toString() === '500'));
+  await assert.rejects(service.addMovement('i1', { type: 'ADJUSTMENT', quantity: '8', direction: 'out' }));
+});

@@ -509,6 +509,10 @@
 .money-dialog p { margin:0; }
 .money-dialog-balances { margin:0; padding:12px 16px; border-radius:8px; background:var(--color-ivory-soft); }
 .money-dialog-balances > div { padding:4px 0; }
+.money-dialog-balances .is-total { margin-top:4px; padding-top:8px; border-top:1px solid var(--admin-border); font-weight:600; }
+.money-opening .inventory-field input { min-height:48px; }
+.money-opening-restart { display:flex; align-items:center; gap:12px; min-height:48px; font-size:14px; cursor:pointer; }
+.money-opening-restart input { flex:0 0 auto; width:24px; height:24px; accent-color:var(--color-forest-800); }
 .money-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px; }
 .money-dialog-actions button { min-height:48px; }
 .money-danger-button { background:#9a3028; border-color:#9a3028; color:#fff; }

@@ -39,6 +39,19 @@ export function parseTransfer(input: any) {
   return { requestKey: requestKey(input?.requestKey), toUserId, amount: amount(input?.amount), note: text(input?.note, 200) || null };
 }
 
+/** Starting money of each partner; zero is valid. `restart` leaves earlier stock entries out of the cycle. */
+export function parseOpening(input: any) {
+  const rows = Array.isArray(input?.balances) ? input.balances : [];
+  if (!rows.length || rows.length > 20) throw new FinanceError('Escribe el saldo de cada socio.');
+  const balances = rows.map((row: any) => {
+    const userId = text(row?.userId, 100);
+    if (!userId) throw new FinanceError('Socio no válido.');
+    return { userId, opening: Number(row?.amount) === 0 && String(row?.amount ?? '').trim() !== '' ? zero() : amount(row?.amount) };
+  }) as { userId: string; opening: Prisma.Decimal }[];
+  if (new Set(balances.map(row => row.userId)).size !== balances.length) throw new FinanceError('Hay un socio repetido.');
+  return { balances, restart: input?.restart === true };
+}
+
 export type PersonTotals = { userId: string; name: string; opening: Prisma.Decimal; sales: Prisma.Decimal; expenses: Prisma.Decimal; reinvestments: Prisma.Decimal; transfersIn: Prisma.Decimal; transfersOut: Prisma.Decimal; balance: Prisma.Decimal };
 
 /**
@@ -89,6 +102,8 @@ async function serializable<T>(operation: (tx: Db) => Promise<T>): Promise<T> {
 }
 
 export class FinanceService {
+  constructor(private transact: typeof serializable = serializable) {}
+
   /** The open cycle; the very first time, cycle 1 starts now with every balance at zero. */
   private async openCycle(db: Db = prisma) {
     const open = await db.financeCycle.findFirst({ where: { closedAt: null } });
@@ -202,6 +217,29 @@ export class FinanceService {
       if (transfer.fromUserId !== actor.sub) throw new FinanceError('Solo quien envió el dinero puede borrar la transferencia.', 403);
       if (transfer.cycle.closedAt) throw new FinanceError('No se puede borrar una transferencia de un ciclo cerrado.', 409);
       await tx.moneyTransfer.delete({ where: { id } });
+    });
+  }
+
+  /**
+   * Sets the money each partner starts with. Only in the first cycle: later ones carry it over on closing.
+   * With `restart`, the cycle begins now, so stock entries made while loading the inventory stop counting as purchases.
+   */
+  async setOpening(input: unknown, actor: Actor) {
+    const parsed = parseOpening(input);
+    return this.transact(async tx => {
+      await this.join(actor, tx);
+      const cycle = await this.openCycle(tx);
+      if (cycle.number !== 1) throw new FinanceError('Los saldos iniciales solo se ponen en el primer ciclo.', 409);
+      if (parsed.restart) {
+        const records = await this.cycleRecords(cycle, tx);
+        if (records.sales.length || records.expenses.length || records.transfers.length) throw new FinanceError('Ya hay ventas, gastos o envíos en este ciclo; no se puede empezar de nuevo.', 409);
+        await tx.financeCycle.update({ where: { id: cycle.id }, data: { openedAt: new Date() } });
+      }
+      for (const row of parsed.balances) {
+        const member = await tx.financeMember.findUnique({ where: { userId: row.userId } });
+        if (!member) throw new FinanceError('Esa persona no está en la sección de dinero.');
+        await tx.cycleBalance.upsert({ where: { cycleId_userId: { cycleId: cycle.id, userId: row.userId } }, create: { cycleId: cycle.id, userId: row.userId, name: member.name, opening: row.opening }, update: { opening: row.opening } });
+      }
     });
   }
 

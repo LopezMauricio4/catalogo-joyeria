@@ -14,5 +14,6 @@ router.post('/expenses', async (req, res) => { res.status(201).json({ ok: true, 
 router.delete('/expenses/:id', async (req, res) => { await service.removeExpense(String(req.params.id), req.user!); res.json({ ok: true }); });
 router.post('/transfers', async (req, res) => { res.status(201).json({ ok: true, transfer: await service.addTransfer(req.body, req.user!) }); });
 router.delete('/transfers/:id', async (req, res) => { await service.removeTransfer(String(req.params.id), req.user!); res.json({ ok: true }); });
+router.put('/opening', async (req, res) => { await service.setOpening(req.body, req.user!); res.json({ ok: true }); });
 router.post('/cycles/close', async (req, res) => { res.json({ ok: true, ...await service.closeCycle(req.body, req.user!) }); });
 export default router;

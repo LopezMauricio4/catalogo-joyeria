@@ -128,7 +128,9 @@ export class InventoryService {
     return this.transact(async transaction => {
       const item = await transaction.inventoryItem.findUnique({ where: { id } });
       if (!item) throw new InventoryError('Artículo de inventario no encontrado.', 404);
-      const signedQuantity = new Prisma.Decimal(quantity).mul(['PURCHASE', 'RETURN'].includes(type) ? 1 : -1);
+      // An adjustment goes either way; unlike a purchase, it never counts as money spent.
+      const adding = ['PURCHASE', 'RETURN'].includes(type) || (type === 'ADJUSTMENT' && input.direction === 'in');
+      const signedQuantity = new Prisma.Decimal(quantity).mul(adding ? 1 : -1);
       const resultingStock = item.stock.add(signedQuantity);
       if (resultingStock.isNegative()) throw new InventoryError('El movimiento no puede dejar el stock en negativo.');
       const unitCost = input.unitCost === undefined || input.unitCost === '' ? item.unitCost : new Prisma.Decimal(parseNumber(input.unitCost, 'El costo unitario'));

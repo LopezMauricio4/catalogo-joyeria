@@ -3,7 +3,7 @@ import { fetchInventoryMovements } from '../services/inventoryApi';
 
 const quantity = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
 const units = { unidad: 'unid.', par: 'pares', gramo: 'g', metro: 'm', milimetro: 'mm' };
-const types = { PURCHASE: 'Compra / entrada', RETURN: 'Devolución', CONSUMPTION: 'Uso de insumos', ADJUSTMENT: 'Corrección', SALE: 'Venta' };
+const types = { PURCHASE: 'Compra / entrada', RETURN: 'Devolución', CONSUMPTION: 'Uso de insumos', ADJUSTMENT: 'Ajuste', SALE: 'Venta' };
 const dateLabel = value => new Date(value).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Stock history of one inventory item: what came in, what went out and what was left. */
