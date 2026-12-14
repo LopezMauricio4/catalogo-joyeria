@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FinanceService, parseExpense, parseTransfer, pendingFor, personTotals } from '../modules/finance/finance.service.js';
+import { Prisma } from '@prisma/client';
+import { FinanceService, parseExpense, parseTransfer, personTotals } from '../modules/finance/finance.service.js';
 
 const key = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -35,23 +36,66 @@ test('valida gastos y transferencias', () => {
   assert.equal(parseTransfer({ requestKey: key, toUserId: 'k', amount: '200000.5', note: ' Pago ' }).note, 'Pago');
 });
 
-test('el saldo en espera pasa una sola vez al socio cuando entra, por su nombre o su correo', async () => {
-  const rows: any[] = [{ userId: 'm', name: 'Mauricio lopez', opening: '4400950' }, { userId: 'pending:kevin', name: 'Kevin', opening: '1592500' }];
+test('entrar a Finanzas registra el UUID de la sesión sin consultar ni reclamar saldos pendientes', async () => {
+  const member = { userId: key, name: 'Kevin' };
   const db = {
-    financeMember: { upsert: async () => {} },
-    cycleBalance: {
-      findMany: async ({ where }: any) => rows.filter(row => row.userId.startsWith(where.userId.startsWith)),
-      count: async ({ where }: any) => rows.filter(row => row.userId === where.userId).length,
-      updateMany: async ({ where, data }: any) => { rows.filter(row => row.userId === where.userId).forEach(row => Object.assign(row, data)); },
-    },
+    financeMember: { upsert: async (args: unknown) => {
+      assert.deepEqual(args, { where: { userId: key }, create: member, update: { name: member.name } });
+    } },
   };
-  const join = (actor: any) => (new FinanceService() as any).join(actor, db);
-  await join({ sub: 'z', name: 'Otra persona', email: 'otra@kevin.test' });
-  await join({ sub: 'm', name: 'Mauricio lopez' });
-  assert.equal(rows[1].userId, 'pending:kevin');
-  await join({ sub: 'k', name: 'Alirio', email: 'kevinprueba15@correo.test' });
-  assert.deepEqual(rows[1], { userId: 'k', name: 'Alirio', opening: '1592500' });
-  await join({ sub: 'k2', name: 'Kevin' });
-  assert.equal(rows[1].userId, 'k');
-  assert.equal(pendingFor('Kévin Alirio', [{ userId: 'pending:kevin' }])?.userId, 'pending:kevin');
+  await (new FinanceService() as any).join({ sub: key, name: 'Kevin', email: 'kevin@ejemplo.test' }, db);
+});
+
+test('vincular reidentifica el saldo por UUID, conserva centavos y consolida una cuenta con saldo previo', async () => {
+  const pendingUserId = 'pending:socio';
+  const balances = [
+    { cycleId: 'cerrado', userId: pendingUserId, name: 'Socio', opening: new Prisma.Decimal('100.25'), closing: new Prisma.Decimal('100.25') },
+    { cycleId: 'cerrado', userId: key, name: 'Socio', opening: new Prisma.Decimal('0.50'), closing: new Prisma.Decimal('20.50') },
+    { cycleId: 'actual', userId: pendingUserId, name: 'Socio', opening: new Prisma.Decimal('100.25'), closing: null },
+  ];
+  const db = {
+    $queryRaw: async (_sql: TemplateStringsArray, email: string) => {
+      assert.equal(email, 'socio@ejemplo.test');
+      return [{ userId: key }];
+    },
+    cycleBalance: {
+      findMany: async ({ where }: { where: { userId: string } }) => balances.filter(row => row.userId === where.userId),
+      update: async ({ where, data }: { where: Prisma.CycleBalanceWhereUniqueInput; data: Partial<typeof balances[number]> }) => {
+        const id = where.cycleId_userId!;
+        const row = balances.find(row => row.cycleId === id.cycleId && row.userId === id.userId);
+        assert.ok(row);
+        Object.assign(row, data);
+      },
+      delete: async ({ where }: { where: Prisma.CycleBalanceWhereUniqueInput }) => {
+        const id = where.cycleId_userId!;
+        const index = balances.findIndex(row => row.cycleId === id.cycleId && row.userId === id.userId);
+        assert.notEqual(index, -1);
+        balances.splice(index, 1);
+      },
+    },
+    financeMember: { upsert: async () => {} },
+  };
+  const service = new FinanceService(operation => operation(db as unknown as Prisma.TransactionClient));
+  const actor = { sub: 'test-admin', name: 'Prueba' };
+  const payload = { pendingUserId, email: ' Socio@ejemplo.test ' };
+  assert.deepEqual(await service.linkPendingBalance(payload, actor), { userId: key, cycles: 2 });
+  assert.deepEqual(balances.map(row => [row.cycleId, row.userId, row.opening.toFixed(2), row.closing?.toFixed(2) ?? null]), [
+    ['cerrado', key, '100.75', '120.75'], ['actual', key, '100.25', null],
+  ]);
+  await assert.rejects(service.linkPendingBalance(payload, actor), { status: 409 });
+  assert.equal(balances.length, 2);
+});
+
+test('vincular rechaza saldos ajenos al flujo y correos sin una cuenta válida única', async () => {
+  const actor = { sub: 'test-admin', name: 'Prueba' };
+  const pendingUserId = 'pending:socio';
+  const payload = { pendingUserId, email: 'socio@ejemplo.test' };
+  for (const accounts of [[], [{ userId: key }, { userId: 'otra-cuenta' }]]) {
+    const db = { cycleBalance: { findMany: async () => [{ userId: pendingUserId }] }, $queryRaw: async () => accounts };
+    const service = new FinanceService(operation => operation(db as unknown as Prisma.TransactionClient));
+    await assert.rejects(service.linkPendingBalance(payload, actor), { status: 422 });
+  }
+  const noTransaction = new FinanceService(async () => { throw new Error('La transacción no debe iniciarse'); });
+  await assert.rejects(noTransaction.linkPendingBalance({ ...payload, email: 'socio' }, actor), { status: 400 });
+  await assert.rejects(noTransaction.linkPendingBalance({ ...payload, pendingUserId: key }, actor), { status: 400 });
 });

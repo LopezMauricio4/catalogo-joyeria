@@ -459,12 +459,17 @@
 .money-person h3 { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:18px; }
 .money-person h3 span { padding:2px 8px; border-radius:999px; background:var(--color-forest-50); font-size:12px; font-weight:500; }
 .money-person dl { margin:0; }
-.money-person dl > div, .money-person p, .money-dialog-balances > div, .money-form-total { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.money-person dl > div, .money-person > p, .money-dialog-balances > div, .money-form-total { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
 .money-person dl > div { padding:6px 0; font-size:14px; }
 .money-person dt { color:var(--color-ink-muted); }
 .money-person dd, .money-dialog-balances dd { margin:0; font-variant-numeric:tabular-nums; }
-.money-person p { margin:8px 0 0; padding-top:12px; border-top:1px solid var(--admin-border); font-weight:600; }
-.money-person p strong { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.money-person > p { margin:8px 0 0; padding-top:12px; border-top:1px solid var(--admin-border); font-weight:600; }
+.money-person > p strong { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.money-balance-link { margin-top:8px; }
+.money-balance-link summary { width:fit-content; min-width:48px; min-height:48px; padding:13px 4px; color:var(--color-forest-800); font-size:14px; line-height:22px; cursor:pointer; touch-action:manipulation; }
+.money-balance-link form { display:grid; gap:12px; }
+.money-balance-link .inventory-field > input[type='email'] { min-height:48px; font-size:16px; }
+.money-balance-link button { min-height:48px; }
 .money-forms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; margin-bottom:28px; }
 .money-form { min-width:0; padding:20px; border:1px solid var(--admin-border); border-radius:8px; background:#fff; }
 .money-form h2 { display:flex; align-items:center; gap:8px; margin:0 0 4px; }

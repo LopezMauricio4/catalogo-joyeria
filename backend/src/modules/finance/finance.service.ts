@@ -5,7 +5,7 @@ export class FinanceError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-type Actor = { sub: string; name: string; email?: string };
+type Actor = { sub: string; name: string };
 type Db = Prisma.TransactionClient;
 const zero = () => new Prisma.Decimal(0);
 const D = (value: Prisma.Decimal.Value | null | undefined) => new Prisma.Decimal(value ?? 0);
@@ -38,15 +38,6 @@ export function parseTransfer(input: any) {
   if (!toUserId) throw new FinanceError('Elige a quién le envías el dinero.');
   return { requestKey: requestKey(input?.requestKey), toUserId, amount: amount(input?.amount), note: text(input?.note, 200) || null };
 }
-
-// Starting balance of a partner who has not signed in yet: its user id is this prefix plus their first name.
-const PENDING = 'pending:';
-const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-/** The waiting balance that belongs to this person: a word in their name or email starts with it. */
-export const pendingFor = (name: string, rows: { userId: string }[]) => {
-  const words = plain(name).split(/[^a-z0-9]+/);
-  return rows.find(row => words.some(word => word.startsWith(row.userId.slice(PENDING.length))));
-};
 
 export type PersonTotals = { userId: string; name: string; opening: Prisma.Decimal; sales: Prisma.Decimal; expenses: Prisma.Decimal; reinvestments: Prisma.Decimal; transfersIn: Prisma.Decimal; transfersOut: Prisma.Decimal; balance: Prisma.Decimal };
 
@@ -98,6 +89,8 @@ async function serializable<T>(operation: (tx: Db) => Promise<T>): Promise<T> {
 }
 
 export class FinanceService {
+  constructor(private transact = serializable) {}
+
   /** The open cycle; the very first time, cycle 1 starts now with every balance at zero. */
   private async openCycle(db: Db = prisma) {
     const open = await db.financeCycle.findFirst({ where: { closedAt: null } });
@@ -113,12 +106,56 @@ export class FinanceService {
 
   private async join(actor: Actor, db: Db = prisma) {
     await db.financeMember.upsert({ where: { userId: actor.sub }, create: { userId: actor.sub, name: actor.name }, update: { name: actor.name } });
-    // A partner whose balance was waiting receives it the first time they sign in.
-    const waiting = await db.cycleBalance.findMany({ where: { userId: { startsWith: PENDING } }, select: { userId: true } });
-    const mine = pendingFor(`${actor.name} ${(actor.email ?? '').split('@')[0]}`, waiting);
-    if (mine && !await db.cycleBalance.count({ where: { userId: actor.sub } })) {
-      await db.cycleBalance.updateMany({ where: { userId: mine.userId }, data: { userId: actor.sub, name: actor.name } });
-    }
+  }
+
+  async linkPendingBalance(input: { pendingUserId?: unknown; email?: unknown } | null, actor: Actor) {
+    const pendingUserId = typeof input?.pendingUserId === 'string' ? input.pendingUserId.trim() : '';
+    const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
+    if (!/^pending:.{1,92}$/.test(pendingUserId)) throw new FinanceError('Elige un saldo pendiente.');
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FinanceError('Escribe el correo completo de la cuenta.');
+
+    const result = await this.transact(async tx => {
+      const pending = await tx.cycleBalance.findMany({ where: { userId: pendingUserId }, orderBy: { cycleId: 'asc' } });
+      if (!pending.length) throw new FinanceError('El saldo ya no está pendiente. Actualiza Control para ver su estado.', 409);
+
+      // Read from this project's Auth schema. The account owns the balance by UUID from here on.
+      const [account, duplicate] = await tx.$queryRaw<{ userId: string }[]>`
+        SELECT id::text AS "userId"
+        FROM auth.users
+        WHERE lower(email) = ${email}
+          AND email_confirmed_at IS NOT NULL
+          AND deleted_at IS NULL
+          AND raw_app_meta_data->>'role' = 'admin'
+        LIMIT 2
+      `;
+      if (!account || duplicate) throw new FinanceError('El correo debe identificar una sola cuenta administradora confirmada.', 422);
+      const userId = account.userId;
+
+      const existing = await tx.cycleBalance.findMany({ where: { userId, cycleId: { in: pending.map(row => row.cycleId) } } });
+      const byCycle = new Map(existing.map(row => [row.cycleId, row]));
+      for (const row of pending) {
+        const source = { cycleId_userId: { cycleId: row.cycleId, userId: pendingUserId } };
+        const target = byCycle.get(row.cycleId);
+        if (!target) {
+          await tx.cycleBalance.update({ where: source, data: { userId } });
+          continue;
+        }
+        // Keep both amounts when the account and the pending balance coexist in the same cycle.
+        if ((row.closing === null) !== (target.closing === null)) {
+          throw new FinanceError('Hay un saldo de cierre incompleto. Revisa ambos registros del ciclo antes de vincularlos.', 409);
+        }
+        await tx.cycleBalance.update({
+          where: { cycleId_userId: { cycleId: row.cycleId, userId } },
+          data: { opening: target.opening.add(row.opening), closing: target.closing?.add(row.closing ?? 0) ?? null },
+        });
+        await tx.cycleBalance.delete({ where: source });
+      }
+
+      await tx.financeMember.upsert({ where: { userId }, create: { userId, name: pending[0].name }, update: {} });
+      return { userId, cycles: pending.length };
+    });
+    console.info('Finance balance linked', { pendingUserId, linkedBy: actor.sub, ...result });
+    return result;
   }
 
   private async cycleRecords(cycle: { id: string; openedAt: Date; closedAt: Date | null }, db: Db) {
@@ -168,7 +205,7 @@ export class FinanceService {
 
   async addExpense(input: unknown, actor: Actor) {
     const parsed = parseExpense(input);
-    return serializable(async tx => {
+    return this.transact(async tx => {
       const existing = await tx.expense.findUnique({ where: { requestKey: parsed.requestKey } });
       if (existing) {
         if (existing.createdBy !== actor.sub) throw new FinanceError('Este registro ya se usó. Actualiza la página.', 409);
@@ -181,7 +218,7 @@ export class FinanceService {
   }
 
   async removeExpense(id: string, actor: Actor) {
-    return serializable(async tx => {
+    return this.transact(async tx => {
       const expense = await tx.expense.findUnique({ where: { id }, include: { cycle: true } });
       if (!expense) throw new FinanceError('Ese gasto ya no existe.', 404);
       if (expense.createdBy !== actor.sub) throw new FinanceError('Solo quien registró el gasto puede borrarlo.', 403);
@@ -193,7 +230,7 @@ export class FinanceService {
   async addTransfer(input: unknown, actor: Actor) {
     const parsed = parseTransfer(input);
     if (parsed.toUserId === actor.sub) throw new FinanceError('Elige a otra persona.');
-    return serializable(async tx => {
+    return this.transact(async tx => {
       const existing = await tx.moneyTransfer.findUnique({ where: { requestKey: parsed.requestKey } });
       if (existing) {
         if (existing.fromUserId !== actor.sub) throw new FinanceError('Este registro ya se usó. Actualiza la página.', 409);
@@ -211,7 +248,7 @@ export class FinanceService {
   }
 
   async removeTransfer(id: string, actor: Actor) {
-    return serializable(async tx => {
+    return this.transact(async tx => {
       const transfer = await tx.moneyTransfer.findUnique({ where: { id }, include: { cycle: true } });
       if (!transfer) throw new FinanceError('Esa transferencia ya no existe.', 404);
       if (transfer.fromUserId !== actor.sub) throw new FinanceError('Solo quien envió el dinero puede borrar la transferencia.', 403);
@@ -223,7 +260,7 @@ export class FinanceService {
   /** Closes the open cycle: each balance becomes the next cycle's starting balance. */
   async closeCycle(input: any, actor: Actor) {
     const expected = Number(input?.cycle);
-    return serializable(async tx => {
+    return this.transact(async tx => {
       const cycle = await this.openCycle(tx);
       if (cycle.number !== expected) throw new FinanceError('El ciclo ya se cerró. Actualiza la página.', 409);
       const closedAt = new Date();

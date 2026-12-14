@@ -9,6 +9,7 @@ async function request(path, options = {}) {
   return data;
 }
 export const fetchFinance = (cycle, signal) => request(cycle ? `?cycle=${encodeURIComponent(cycle)}` : '', { signal });
+export const linkPendingBalance = payload => request('/balances/link', { method: 'POST', body: JSON.stringify(payload) });
 export const createExpense = payload => request('/expenses', { method: 'POST', body: JSON.stringify(payload) });
 export const deleteExpense = id => request(`/expenses/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const createTransfer = payload => request('/transfers', { method: 'POST', body: JSON.stringify(payload) });

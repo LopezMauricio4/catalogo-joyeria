@@ -14,5 +14,5 @@ export function monthSummary(sales, now = new Date()) {
   return { count: inMonth.length, total, profit: total - cost };
 }
 
-/** A starting balance whose owner has not signed in yet. */
+/** A starting balance awaiting explicit assignment to an account. */
 export const isWaiting = person => person.userId.startsWith('pending:');

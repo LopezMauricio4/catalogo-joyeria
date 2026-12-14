@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useDraftState } from '../hooks/useDraftState';
 import { ArrowLeftRight, Loader2, PackagePlus, Receipt, Trash2 } from 'lucide-react';
 import ArticleSearch from './ArticleSearch';
@@ -35,7 +35,7 @@ export function ClosedNote({ cycle }) {
   return cycle.open ? null : <p className="money-closed-note">Ciclo cerrado{cycle.closedByName ? ` por ${cycle.closedByName}` : ''}. Solo consulta: los registros nuevos van al ciclo actual.</p>;
 }
 
-export function PersonCard({ person, isMe }) {
+export function PersonCard({ person, isMe, children }) {
   const rows = [
     Number(person.opening) !== 0 && ['Saldo inicial', person.opening, ''],
     ['Ventas', person.sales, '+'],
@@ -45,10 +45,60 @@ export function PersonCard({ person, isMe }) {
     Number(person.transfersOut) !== 0 && ['Enviado', person.transfersOut, '−'],
   ].filter(Boolean);
   return <article className={`money-person${isMe ? ' is-me' : ''}`}>
-    <h3>{person.name}{isMe && <span>Tú</span>}{isWaiting(person) && <span>Aún no ha entrado</span>}</h3>
+    <h3>{person.name}{isMe && <span>Tú</span>}{isWaiting(person) && <span>Por vincular</span>}</h3>
     <dl>{rows.map(([label, value, sign]) => <div key={label}><dt>{label}</dt><dd>{sign && Number(value) !== 0 ? `${sign} ` : ''}{money(value)}</dd></div>)}</dl>
     <p className={Number(person.balance) < 0 ? 'is-loss' : ''}><span>Saldo</span><strong>{money(person.balance)}</strong></p>
+    {children}
   </article>;
+}
+
+export function PendingBalanceLink({ person, disabled, link, onLinked }) {
+  const id = useId();
+  const field = useRef(null);
+  const submitting = useRef(false);
+  const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [failure, setFailure] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async event => {
+    event.preventDefault();
+    if (disabled || submitting.current) return;
+    setFailure('');
+    if (!field.current.validity.valid) {
+      setEmailError('Escribe el correo completo de la cuenta.');
+      field.current.focus();
+      return;
+    }
+    const recipient = email.trim();
+    if (!window.confirm(`¿Vincular el saldo de ${person.name} a ${recipient}? Si la cuenta ya tiene saldo, los importes se sumarán por ciclo.`)) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      await link({ pendingUserId: person.userId, email: recipient });
+      onLinked();
+    } catch (problem) {
+      setFailure(problem.message || 'No se pudo vincular el saldo. Intenta nuevamente.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  };
+
+  return <details className="money-balance-link">
+    <summary>Vincular cuenta</summary>
+    <form onSubmit={submit} noValidate>
+      <label className="inventory-field" htmlFor={id}>Correo de la cuenta administradora
+        <input id={id} ref={field} name="email" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false}
+          required maxLength={254} value={email} disabled={busy || disabled} aria-invalid={emailError ? true : undefined}
+          aria-describedby={emailError ? `${id}-error` : undefined}
+          onChange={event => { setEmail(event.target.value); setEmailError(''); setFailure(''); }} />
+        <FieldError id={`${id}-error`} message={emailError} />
+      </label>
+      {failure && <p role="alert" className="product-editor-error">{failure}</p>}
+      <button type="submit" className="luxury-btn luxury-btn-primary" disabled={busy || disabled}>{busy ? 'Vinculando…' : 'Vincular saldo'}</button>
+    </form>
+  </details>;
 }
 
 /** Shared submit flow: validate, keep the typed data on failure, a new request key after each success. */
