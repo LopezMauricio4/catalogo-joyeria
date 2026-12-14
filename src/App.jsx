@@ -19,6 +19,7 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const NewPasswordPage = lazy(() => import('./pages/NewPasswordPage'));
 const Cart = lazy(() => import('./pages/Cart'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const GuaranteesPage = lazy(() => import('./pages/GuaranteesPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
@@ -31,7 +32,7 @@ const ControlPage = lazy(() => import('./pages/ControlPage'));
 function ShortProductRoute() {
   const { code } = useParams();
   const id = decodeProductCode(code);
-  return <Navigate to={id ? `/producto/${id}` : '/catalogo'} replace />;
+  return id ? <Navigate to={`/producto/${id}`} replace /> : <NotFoundPage />;
 }
 
 function RouteScroll() {
@@ -181,6 +182,7 @@ function App() {
               <Route path="/admin/finanzas" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <MoneyPage /> : <Navigate to="/auth" replace />} />
               <Route path="/admin/control" element={authLoading ? <p className="p-8" role="status">Comprobando sesión…</p> : user.role === "admin" ? <ControlPage /> : <Navigate to="/auth" replace />} />
               <Route path="/admin/dinero" element={<Navigate to="/admin/finanzas" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>

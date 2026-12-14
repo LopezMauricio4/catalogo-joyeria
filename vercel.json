@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{backend/{dist/**,package.json,node_modules/.prisma/client/**},dist/app.html}"
+      "includeFiles": "{backend/{dist/**,package.json,node_modules/.prisma/client/**},dist/app.html,dist/404.html}"
     }
   },
   "rewrites": [
@@ -39,7 +39,15 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!\\.well-known/).*)",
+      "source": "/:page(catalogo|carrito|garantias-y-cambios|politica-de-datos|terminos-y-condiciones|auth)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/auth/nueva-contrasena",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin/:section(productos|inventario|ventas|finanzas|control|dinero)",
       "destination": "/app.html"
     }
   ]

@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { notFoundCopy } from './src/data/notFound.js'
 
 const homePreload = /\s*<link\b[^>]*\bdata-home-preload\b[^>]*>/
 
@@ -38,8 +39,17 @@ const storefrontHtml = {
     handler(_options, bundle) {
       const index = bundle['index.html'];
       if (index?.type !== 'asset' || typeof index.source !== 'string') this.error('No se pudo generar el HTML base de Alpez.');
-      this.emitFile({ type: 'asset', fileName: 'app.html', source: index.source.replace(homePreload, '') });
-      materialLinks.forEach(link => this.emitFile({ type: 'asset', fileName: link.file, source: withPreview(index.source.replace(homePreload, ''), link) }));
+      const appHtml = index.source.replace(homePreload, '');
+      this.emitFile({ type: 'asset', fileName: 'app.html', source: appHtml });
+      materialLinks.forEach(link => this.emitFile({ type: 'asset', fileName: link.file, source: withPreview(appHtml, link) }));
+      const errorHtml = appHtml
+        .replace(/<title>.*?<\/title>/is, `<title>${escapeHtml(notFoundCopy.title)} · Alpez Joyería</title>`)
+        .replace('<div id="root"></div>', `<div id="root"><main class="shop-shell catalog-empty">
+          <h1>${escapeHtml(notFoundCopy.title)}</h1>
+          <p>${escapeHtml(notFoundCopy.description)}</p>
+          <a href="/catalogo" class="shop-button">${escapeHtml(notFoundCopy.action)}</a>
+        </main></div>`);
+      this.emitFile({ type: 'asset', fileName: '404.html', source: errorHtml });
     },
   },
 }

@@ -41,6 +41,7 @@ app.get('/sitemap.xml', async (_req, res) => {
 app.get(['/producto/:id', '/p/:code'], createProductPreview({
   findProduct: id => prisma.product.findUnique({ where: { id }, select: { id: true, name: true, description: true, material: true, price: true, image: true, images: true, visible: true } }),
   readTemplate: () => readFile(resolve(__dirname, '../../dist/app.html'), 'utf8'),
+  readNotFoundTemplate: () => readFile(resolve(__dirname, '../../dist/404.html'), 'utf8'),
 }));
 
 app.get('/api/health', (_req: Request, res: Response) => {

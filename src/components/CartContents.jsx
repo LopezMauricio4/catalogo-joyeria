@@ -10,6 +10,8 @@ import WhatsAppAdvisorButton from './WhatsAppAdvisorButton';
 import { generateCartMessage, getCatalogOrigin } from '../utils/whatsappGenerator';
 import { lastCatalog } from '../utils/lastCatalog';
 
+const availabilityNote = 'La disponibilidad se confirma por WhatsApp.';
+
 /**
  * The cart itself: pieces, quantities, subtotal and the WhatsApp step.
  * variant="page" is the /carrito page; variant="drawer" is the side panel over the catalogue,
@@ -31,19 +33,19 @@ export default function CartContents({ cart, products, isLoading, error, refresh
     try {
       const fresh = await refreshProducts();
       const checked = resolveCart(cart.items, fresh);
-      if (checked.some(row => row.issue)) setNotice('La disponibilidad cambió. Revisa las piezas señaladas antes de continuar.');
+      if (checked.some(row => row.issue)) setNotice('El catálogo cambió. Revisa las piezas señaladas antes de continuar.');
       else {
         setReady(JSON.stringify({ items: cart.items, products: fresh }));
-        setNotice('Precios y disponibilidad actualizados. Revisa el subtotal y abre WhatsApp para coordinar tu pedido.');
+        setNotice('Precios actualizados. Revisa el subtotal y abre WhatsApp para coordinar tu pedido.');
       }
-    } catch { setNotice('No pudimos verificar las piezas. Comprueba tu conexión e inténtalo de nuevo.'); }
+    } catch { setNotice('No pudimos actualizar los precios. Comprueba tu conexión e inténtalo de nuevo.'); }
     finally { setChecking(false); }
   };
 
   const explore = drawer
     ? <button type="button" className="shop-button" onClick={onContinue}>Explorar las piezas</button>
     : <Link to={lastCatalog()} className="shop-button">Explorar las piezas</Link>;
-  if (!cart.items.length) return <section className={`catalog-empty${drawer ? ' cart-drawer-empty' : ''}`}><ShoppingCart size={34} strokeWidth={1} /><h2>Tu próxima joya te espera</h2><p>Agrega tus piezas favoritas y coordina la compra por WhatsApp, sin crear una cuenta.</p>{explore}</section>;
+  if (!cart.items.length) return <section className={`catalog-empty${drawer ? ' cart-drawer-empty' : ''}`}><ShoppingCart size={34} strokeWidth={1} /><h2>Tu próxima joya te espera</h2><p>Agrega tus piezas favoritas al carrito. {availabilityNote}</p>{explore}</section>;
   if (isLoading) return <p role="status" className={drawer ? 'cart-drawer-message' : undefined}>Cargando tus piezas…</p>;
   if (error) return <p role="alert" className={drawer ? 'cart-drawer-message' : undefined}>No podemos mostrar las piezas en este momento. Usa «Reintentar» arriba. Tu selección está guardada.</p>;
 
@@ -63,21 +65,22 @@ export default function CartContents({ cart, products, isLoading, error, refresh
     <button type="button" className="shop-text-link" disabled={checking} onClick={() => setConfirmClear(true)}>Vaciar carrito</button>
   </section>;
   const subtotalRow = <div className="cart-subtotal"><span>Subtotal estimado</span><strong>{subtotal > 0 ? formatPrice(subtotal) : 'Por confirmar'}</strong></div>;
+  const availability = <p className="cart-availability">{availabilityNote}</p>;
   const pendingPrice = rows.some(row => row.product && !(row.product.price > 0)) && <p>Hay piezas con precio por confirmar que no se incluyen en el subtotal.</p>;
   const terms = <p>Los precios de las piezas incluyen los impuestos aplicables. El envío se cotiza por separado; confirmamos el total, pago y entrega por WhatsApp antes de cerrar la compra. Agregar piezas no las reserva.</p>;
   const privacy = <p><Link to="/politica-de-datos" className="underline">Política de Tratamiento de Datos Personales</Link></p>;
   const action = verified ? <WhatsAppAdvisorButton message={generateCartMessage(rows, getCatalogOrigin(window.location.origin))} className="shop-button"><WhatsAppIcon size={19} />Abrir WhatsApp con mi pedido</WhatsAppAdvisorButton>
-    : <button className="shop-button" type="button" disabled={checking} onClick={verify}><WhatsAppIcon size={19} />{checking ? 'Verificando piezas…' : 'Continuar por WhatsApp'}</button>;
+    : <button className="shop-button" type="button" disabled={checking} onClick={verify}><WhatsAppIcon size={19} />{checking ? 'Actualizando precios…' : 'Continuar por WhatsApp'}</button>;
   const status = notice && <p role="status" className="cart-notice">{notice}</p>;
   const clearDialog = <Modal open={confirmClear} onClose={() => setConfirmClear(false)} title="¿Vaciar tu carrito?"><p>Se quitarán todas las piezas de tu selección.</p><div className="product-purchase-actions"><button className="shop-button shop-button-light" onClick={() => setConfirmClear(false)}>Conservar piezas</button><button className="shop-button" onClick={() => { cart.clear(); setConfirmClear(false); }}>Vaciar carrito</button></div></Modal>;
 
   if (drawer) return <>
     <div className="cart-drawer-body">{items}<div className="cart-drawer-terms">{pendingPrice}{terms}{privacy}<p>Tu carrito se conserva en este navegador.</p></div></div>
-    <footer className="filter-sheet-footer cart-drawer-footer">{subtotalRow}{status}{action}<button type="button" className="cart-drawer-continue" onClick={onContinue}>Seguir descubriendo</button></footer>
+    <footer className="filter-sheet-footer cart-drawer-footer">{subtotalRow}{availability}{status}{action}<button type="button" className="cart-drawer-continue" onClick={onContinue}>Seguir descubriendo</button></footer>
     {clearDialog}
   </>;
   return <><div className="cart-layout">{items}<aside className="cart-summary"><h2>Tu pedido</h2><p>{cart.count} {cart.count === 1 ? 'joya seleccionada' : 'joyas seleccionadas'}</p>{subtotalRow}
-    {pendingPrice}{terms}{privacy}{action}{status}
+    {availability}{pendingPrice}{terms}{privacy}{action}{status}
     <p className="cart-note">Tu carrito se conserva en este navegador. El pedido se envía cuando lo confirmas en WhatsApp.</p>
   </aside></div>{clearDialog}</>;
 }

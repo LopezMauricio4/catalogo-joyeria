@@ -38,6 +38,7 @@ export function renderProductPreview(template: string, product: PreviewProduct, 
 export function createProductPreview(dependencies: {
   findProduct: (id: string) => Promise<PreviewProduct | null>;
   readTemplate: () => Promise<string>;
+  readNotFoundTemplate: () => Promise<string>;
 }) {
   return async (req: Request, res: Response) => {
     const code = req.params.code;
@@ -47,9 +48,12 @@ export function createProductPreview(dependencies: {
       id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
     const product = id ? await dependencies.findProduct(id) : null;
-    const template = await dependencies.readTemplate();
     res.set('Cache-Control', 'no-store');
-    if (!product?.visible) { res.status(404).type('html').send(template); return; }
+    if (!product?.visible) {
+      res.status(404).type('html').send(await dependencies.readNotFoundTemplate());
+      return;
+    }
+    const template = await dependencies.readTemplate();
     const protocol = req.get('x-forwarded-proto') === 'https' || req.secure ? 'https' : req.protocol;
     const url = `${protocol}://${req.get('host')}/producto/${encodeURIComponent(product.id)}`;
     res.type('html').send(renderProductPreview(template, product, url));
