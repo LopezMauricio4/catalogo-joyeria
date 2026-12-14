@@ -13,6 +13,7 @@ import { stockLimit } from '../utils/cart';
 import { readProductDisclosure } from '../utils/productDisclosure';
 import { categories } from '../data/mockProducts';
 import { openCartDrawer } from '../utils/cartDrawer';
+import { fetchProduct } from '../services/productApi';
 
 function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   const disclosure = readProductDisclosure(product.features);
@@ -119,18 +120,38 @@ function ProductView({ product, catalogReturn, cart, relatedProducts = [] }) {
   </div>;
 }
 
-export default function ProductDetail({ products, error = '', cart }) {
+export default function ProductDetail({ catalogProducts, cart }) {
   const { id } = useParams();
   const location = useLocation();
-  const product = products.find(item => String(item.id) === id);
+  const [attempt, setAttempt] = useState(0);
+  const [detail, setDetail] = useState(null);
+  const result = detail && detail.id === id && detail.attempt === attempt ? detail : null;
+  const product = result?.product;
   const candidate = location.state?.catalogReturn;
   const catalogReturn = typeof candidate === 'string' && (candidate === '/catalogo' || candidate.startsWith('/catalogo?')) ? candidate : '/catalogo';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    fetchProduct(id, controller.signal)
+      .then(product => { if (active) setDetail({ id, attempt, product }); })
+      .catch(() => { if (active) setDetail({ id, attempt, error: true }); })
+      .finally(() => clearTimeout(timeout));
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [id, attempt]);
+
   const relatedProducts = useMemo(() => {
     if (!product) return [];
-    // Suggestions stay in the piece's own material, like the catalogue.
-    return relatedPieces(product, products.filter(item => item.material === product.material));
-  }, [product, products]);
-  useDocumentMeta({ title: product?.name, description: product?.description, image: product?.image });
-  if (!product) return <div className="shop-shell catalog-empty"><h1>{error ? 'No pudimos cargar esta pieza' : 'Esta pieza ya no está en el catálogo'}</h1><p>{error ? 'Usa el botón de reintentar para volver a cargar el catálogo.' : 'Descubre otras joyas o escríbenos para encontrar una alternativa.'}</p><Link to={catalogReturn} className="shop-button"><ArrowLeft size={17} />Volver al catálogo</Link></div>;
+    return relatedPieces(product, catalogProducts.filter(item => item.material === product.material));
+  }, [product, catalogProducts]);
+  useDocumentMeta({ title: product?.name ?? (result?.error ? 'No pudimos cargar esta pieza' : result ? 'Pieza no encontrada' : 'Cargando pieza'), description: product?.description, image: product?.image });
+  if (!result) return <p className="p-8" role="status">Cargando producto…</p>;
+  if (!product) return <div className="shop-shell catalog-empty">
+    <h1>{result.error ? 'No pudimos cargar esta pieza' : 'Esta pieza ya no está en el catálogo'}</h1>
+    <p>{result.error ? 'Comprueba tu conexión e inténtalo de nuevo.' : 'Descubre otras joyas o escríbenos para encontrar una alternativa.'}</p>
+    {result.error && <button type="button" className="shop-button" onClick={() => setAttempt(value => value + 1)}>Reintentar</button>}
+    <Link to={catalogReturn} className={result.error ? 'shop-button shop-button-secondary' : 'shop-button'}><ArrowLeft size={17} aria-hidden="true" />Volver al catálogo</Link>
+  </div>;
   return <ProductView key={product.id} product={product} catalogReturn={catalogReturn} cart={cart} relatedProducts={relatedProducts} />;
 }

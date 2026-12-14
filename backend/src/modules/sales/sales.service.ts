@@ -56,15 +56,74 @@ export function allocateSaleTotal(records: Prisma.SaleLineCreateWithoutSaleInput
   });
 }
 
+const pageSize = 30;
+const newestFirst: Prisma.SaleOrderByWithRelationInput[] = [{ occurredAt: 'desc' }, { id: 'desc' }];
+const saleDetails = {
+  lines: { include: { item: { select: { name: true, category: true, size: true, lengthCm: true, thicknessMm: true } } } },
+} satisfies Prisma.SaleInclude;
+const presentSale = (sale: Prisma.SaleGetPayload<{ include: typeof saleDetails }>) => ({ ...sale, lines: sale.lines.map(presentSaleLine) });
+
+type MonthlySales = {
+  count: number;
+  total: Prisma.Decimal;
+  profit: Prisma.Decimal;
+  matched: number;
+  pages: number;
+  page: number;
+  firstMonth: string | null;
+  ids: string[];
+};
+
 export class SalesService {
   constructor(private transact: typeof stockTransaction = stockTransaction) {}
   async list(page = 1) {
-    const take = 30;
     const [sales, total] = await prisma.$transaction([
-      prisma.sale.findMany({ orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * take, take, include: { lines: { include: { item: { select: { name: true, category: true, size: true, lengthCm: true, thicknessMm: true } } } } } }),
+      prisma.sale.findMany({ orderBy: newestFirst, skip: (page - 1) * pageSize, take: pageSize, include: saleDetails }),
       prisma.sale.count(),
     ]);
-    return { sales: sales.map(sale => ({ ...sale, lines: sale.lines.map(presentSaleLine) })), total, page, pages: Math.max(1, Math.ceil(total / take)) };
+    return { sales: sales.map(presentSale), total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
+  }
+
+  async listMonth(month: unknown, page: number, query: string) {
+    if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month.startsWith('0000')) {
+      throw new SaleError('Elige un mes válido.');
+    }
+    const firstDay = `${month}-01`;
+    const name = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const phone = query.replace(/\D/g, '');
+    const matches = name ? Prisma.sql`(
+      strpos(lower(regexp_replace(normalize("customerName", NFD), ${'[\u0300-\u036f]'}, '', 'g')), ${name}) > 0
+      OR (${phone} <> '' AND strpos(regexp_replace("customerPhone", '[^0-9]', '', 'g'), ${phone}) > 0)
+    )` : Prisma.sql`TRUE`;
+
+    return prisma.$transaction(async tx => {
+      // occurredAt is stored as a UTC timestamp. The business month starts at midnight in Colombia.
+      const [monthData] = await tx.$queryRaw<MonthlySales[]>`
+        WITH month_sales AS (
+          SELECT id, "occurredAt", total, "totalCost", ${matches} AS matches
+          FROM "Sale"
+          WHERE "occurredAt" >= ((${firstDay}::date::timestamp AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')
+            AND "occurredAt" < (((${firstDay}::date + INTERVAL '1 month') AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')
+        ), totals AS (
+          SELECT count(*)::int AS count, coalesce(sum(total), 0) AS total,
+            coalesce(sum(total - "totalCost"), 0) AS profit, (count(*) FILTER (WHERE matches))::int AS matched
+          FROM month_sales
+        ), pagination AS (
+          SELECT *, greatest(1, (matched + ${pageSize}::int - 1) / ${pageSize}::int) AS pages FROM totals
+        ), current_page AS (
+          SELECT *, least(${page}::int, pages) AS page FROM pagination
+        )
+        SELECT current_page.*,
+          (SELECT to_char(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Bogota', 'YYYY-MM')
+            FROM "Sale" ORDER BY "occurredAt" LIMIT 1) AS "firstMonth",
+          ARRAY(SELECT id FROM month_sales WHERE matches ORDER BY "occurredAt" DESC, id DESC
+            LIMIT ${pageSize} OFFSET ((current_page.page - 1) * ${pageSize})) AS ids
+        FROM current_page
+      `;
+      const { ids, count, total, profit, matched, page: currentPage, pages, firstMonth } = monthData;
+      const sales = ids.length ? await tx.sale.findMany({ where: { id: { in: ids } }, orderBy: newestFirst, include: saleDetails }) : [];
+      return { sales: sales.map(presentSale), summary: { count, total, profit }, total: matched, page: currentPage, pages, firstMonth };
+    }, { isolationLevel: 'RepeatableRead' });
   }
 
   // Permanent delete of a sale outside closed finance cycles. Its stock returns to inventory.

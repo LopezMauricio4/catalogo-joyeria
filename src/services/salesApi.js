@@ -8,6 +8,9 @@ async function request(path, options = {}) {
   if (!response.ok) throw new Error(data.message || 'No se pudo completar la operación.');
   return data;
 }
-export const fetchSales = (page, signal) => request(`?page=${page}`, { signal });
+export const fetchSales = (page, signal, filters) => {
+  if (!filters) return request(`?page=${page}`, { signal });
+  return request('/monthly', { method: 'POST', signal, body: JSON.stringify({ month: filters.month, page, query: filters.query }) });
+};
 export const deleteSale = id => request(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const createSale = payload => request('', { method: 'POST', body: JSON.stringify(payload) });

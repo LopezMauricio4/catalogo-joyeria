@@ -72,33 +72,29 @@ function RouteScroll() {
   return null;
 }
 
-function CatalogRefresh({ refresh }) {
+function Storefront() {
   const { pathname } = useLocation();
-  useEffect(() => {
-    if (!['/', '/catalogo', '/carrito'].includes(pathname) && !pathname.startsWith('/producto/')) return;
-    let active = true;
-    const update = () => { if (active && document.visibilityState === 'visible') refresh().catch(() => {}); };
-    update();
-
-    window.addEventListener('focus', update);
-    return () => { active = false; window.removeEventListener('focus', update); };
-  }, [pathname, refresh]);
-  return null;
-}
-
-function App() {
+  const path = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  const catalogPath = ['/', '/catalogo', '/carrito'].includes(path) ? path : null;
   const [products, setProducts] = useState([]);
   const [productsError, setProductsError] = useState("");
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const catalogLoaded = useRef(false);
   const cart = useCart(products);
   const refreshProducts = useCallback(async () => {
     const fresh = await fetchProducts();
+    catalogLoaded.current = true;
     setProducts(fresh);
     setProductsError('');
     return fresh;
   }, []);
+  const loadProducts = useCallback(() => refreshProducts()
+    .catch(error => { if (!catalogLoaded.current) setProductsError(error.message); })
+    .finally(() => setIsLoadingProducts(false)), [refreshProducts]);
+  const ensureProducts = useCallback(() => {
+    if (!catalogLoaded.current) void loadProducts();
+  }, [loadProducts]);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const [user, setUser] = useState({ role: "guest", userName: "" });
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const { showToast } = useToast();
@@ -116,16 +112,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    fetchProducts().then((items) => {
-      if (active) setProducts(items);
-    }).catch((error) => {
-      if (active) setProductsError(error.message);
-    }).finally(() => {
-      if (active) setIsLoadingProducts(false);
-    });
-    return () => { active = false; };
-  }, [loadAttempt]);
+    if (!catalogPath) return;
+    const initialLoad = window.setTimeout(loadProducts, 0);
+    const updateOnFocus = () => { if (document.visibilityState === 'visible') void loadProducts(); };
+    window.addEventListener('focus', updateOnFocus);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.removeEventListener('focus', updateOnFocus);
+    };
+  }, [catalogPath, loadProducts]);
 
   const handleSaveProduct = async (payload, editingId) => {
     const saved = editingId ? await updateProduct(editingId, payload) : await createProduct(payload);
@@ -151,13 +146,12 @@ function App() {
   };
 
   return (
-    <Router>
+    <>
       <RouteScroll />
-      <CatalogRefresh refresh={refreshProducts} />
       <div className="min-h-screen bg-ivory text-[#18342d] antialiased">
         <a href="#main-content" className="skip-link">Saltar al contenido</a>
         <Navbar user={user} onLogout={handleLogout} searchOpen={searchOpen} setSearchOpen={setSearchOpen} cartCount={cart.count} />
-        {productsError && <div role="alert" className="catalog-load-error"><p>No pudimos cargar el catálogo. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" onClick={() => { setProductsError(''); setIsLoadingProducts(true); setLoadAttempt(value => value + 1); }}>Reintentar</button></div>}
+        {productsError && <div role="alert" className="catalog-load-error"><p>No pudimos cargar el catálogo. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" onClick={() => { setProductsError(''); setIsLoadingProducts(true); void loadProducts(); }}>Reintentar</button></div>}
         <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-13rem)]">
           <Suspense fallback={<p className="p-8" role="status">Cargando página…</p>}>
             <Routes>
@@ -167,7 +161,7 @@ function App() {
               <Route path="/oro-18k" element={<Navigate to="/catalogo?material=oro-18k" replace />} />
               <Route path="/catalogo" element={<Catalog products={products} isLoading={isLoadingProducts} error={productsError} isSearching={searchOpen} />} />
               <Route path="/p/:code" element={<ShortProductRoute />} />
-              <Route path="/producto/:id" element={isLoadingProducts ? <p className="p-8" role="status">Cargando producto…</p> : <ProductDetail products={products} error={productsError} cart={cart} />} />
+              <Route path="/producto/:id" element={<ProductDetail catalogProducts={products} cart={cart} />} />
               <Route path="/carrito" element={<Cart cart={cart} products={products} isLoading={isLoadingProducts} error={productsError} refreshProducts={refreshProducts} />} />
               <Route path="/garantias-y-cambios" element={<GuaranteesPage />} />
               <Route path="/politica-de-datos" element={<PrivacyPage />} />
@@ -188,9 +182,12 @@ function App() {
         </main>
         <Footer />
         {!authLoading && user.role !== "admin" && <FloatingWhatsApp />}
-        <CartDrawer cart={cart} products={products} isLoading={isLoadingProducts} error={productsError} refreshProducts={refreshProducts} />
+        <CartDrawer cart={cart} products={products} isLoading={isLoadingProducts} error={productsError} refreshProducts={refreshProducts} ensureProducts={ensureProducts} />
       </div>
-    </Router>
+    </>
   );
 }
-export default App;
+
+export default function App() {
+  return <Router><Storefront /></Router>;
+}

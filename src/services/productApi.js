@@ -63,6 +63,13 @@ export const fetchProducts = () => {
   return productsRequest;
 };
 
+export const fetchProduct = async (id, signal) => {
+  const response = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(id)}`, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('No pudimos cargar esta pieza.');
+  return normalizeProduct(await response.json());
+};
+
 export const fetchAdminProducts = async (signal) => {
   const response = await fetch(`${API_BASE_URL}/products/admin`, { headers: await getAuthHeaders(), signal, cache: 'no-store' });
   const data = await response.json();

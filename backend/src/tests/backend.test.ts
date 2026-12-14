@@ -130,6 +130,19 @@ test('lista pública filtra ocultos y lista admin incluye todos', async () => {
   assert.equal(queries[1].where, undefined);
 });
 
+test('la ficha pública consulta solo el ID visible y devuelve 404 para una pieza oculta o inexistente', async () => {
+  const publicPiece = { id: 'publica', name: 'Joya de prueba' };
+  const service = new ProductService({ product: {
+    findUnique: async ({ where }: { where: { id: string; visible: boolean } }) => {
+      assert.equal(where.visible, true);
+      return where.id === publicPiece.id ? { ...publicPiece, stock: 5, components: [{ unitCost: 100 }], inventoryConfigured: true } : null;
+    },
+  } } as any);
+
+  assert.deepEqual(await service.obtenerProducto(publicPiece.id), publicPiece);
+  await assert.rejects(service.obtenerProducto('oculta'), { status: 404 });
+});
+
 test('ocultar producto inexistente devuelve 404', async () => {
   const service = new ProductService({ product: { update: async () => { throw Object.assign(new Error(), { code: 'P2025' }); } } } as any);
   await assert.rejects(service.cambiarVisibilidad('missing', false), { status: 404 });

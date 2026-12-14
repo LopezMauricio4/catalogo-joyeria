@@ -172,6 +172,11 @@
 .sales-month dt { font-size:13px; color:var(--color-ink-muted); }
 .sales-month dd { margin:4px 0 0; font-size:24px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .sales-month .sale-record-loss dd { color:#9a3028; }
+.sales-list-count { margin:0 0 8px; color:var(--color-ink-muted); font-size:14px; scroll-margin-block-start:96px; }
+.sales-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; font-size:14px; }
+.sales-pagination :is(button, span) { min-width:48px; }
+.sales-pagination button { min-height:48px; padding-inline:12px; }
+.sales-pagination button:disabled { opacity:.55; cursor:default; }
 .sales-form.admin-form-compact > h2 { font-size:20px; }
 .sale-form-body { display:grid; gap:28px; min-width:0; margin-top:16px; }
 .sale-form-section { display:grid; gap:12px; min-width:0; }

@@ -31,6 +31,56 @@ test('venta por total: no requiere precios por línea y valida el importe', () =
   assert.throws(() => parseSale({ ...data, lines: [{ kind: 'product', id: 'a', quantity: 1 }] }));
 });
 
+test('ventas mensuales rechaza formatos y meses inexistentes', async () => {
+  for (const month of [undefined, '2026-2', '2026-00', '2026-13', '0000-01', ['2026-12']]) {
+    await assert.rejects(new SalesService().listMonth(month, 1, ''), { status: 400 });
+  }
+});
+
+test('base real: pagina y busca por mes de Colombia sin cambiar el resumen de todo el mes', { skip: process.env.RUN_DATABASE_TESTS !== '1' }, async () => {
+  const start = Date.parse('2000-02-01T05:00:00Z');
+  const end = Date.parse('2000-03-01T05:00:00Z');
+  const fixtures = [start - 1, start, ...Array.from({ length: 29 }, (_, index) => start + index + 1), end - 1, end]
+    .map(instant => ({
+      requestKey: randomUUID(), requestHash: 'prueba-mensual',
+      customerName: instant === start ? 'María José (prueba)' : 'Cliente de prueba',
+      customerPhone: instant === start ? '(300) 123-45-00' : '3110000000',
+      occurredAt: new Date(instant), createdAt: new Date('2001-01-01T05:00:00Z'), createdBy: actor.sub, createdByName: actor.name,
+      total: instant >= start && instant < end ? '100.25' : '999999.99', totalCost: '40.10',
+    }));
+  try {
+    await prisma.sale.createMany({ data: fixtures });
+    const service = new SalesService();
+    const first = await service.listMonth('2000-02', 1, '');
+    assert.equal(first.total, 31);
+    assert.equal(first.sales.length, 30);
+    assert.equal(first.page, 1);
+    assert.equal(first.pages, 2);
+    assert.equal(first.sales[0].occurredAt.getTime(), end - 1);
+    assert.equal(first.summary.total.toFixed(2), '3107.75');
+    assert.equal(first.summary.profit.toFixed(2), '1864.65');
+    const last = await service.listMonth('2000-02', 3, '');
+    assert.equal(last.page, 2);
+    assert.deepEqual(last.sales.map(sale => sale.occurredAt.getTime()), [start]);
+    for (const query of ['jose', '123 45']) {
+      const search = await service.listMonth('2000-02', 1, query);
+      assert.equal(search.total, 1);
+      assert.equal(search.sales[0].customerName, 'María José (prueba)');
+      assert.deepEqual(search.summary, first.summary);
+    }
+    const empty = await service.listMonth('2000-02', 1, 'sin coincidencias');
+    assert.equal(empty.total, 0);
+    assert.deepEqual(empty.sales, []);
+    assert.equal(empty.summary.count, 31);
+    const emptyMonth = await service.listMonth('2000-04', 1, '');
+    assert.equal(emptyMonth.summary.count, 0);
+    assert.equal(emptyMonth.summary.total.toFixed(2), '0.00');
+    assert.equal(emptyMonth.summary.profit.toFixed(2), '0.00');
+  } finally {
+    await prisma.sale.deleteMany({ where: { requestKey: { in: fixtures.map(value => value.requestKey) } } });
+  }
+});
+
 test('reparto de total conserva centavos, admite precio cero y cantidades fraccionarias', () => {
   for (const weights of [[1, 1, 1], [0, 0, 0], [10, 0, 20]]) {
     const records: any[] = weights.map(total => ({ total, quantity: '0.3' }));

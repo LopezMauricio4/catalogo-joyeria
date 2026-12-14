@@ -9,6 +9,7 @@ const productController = new ProductController();
 // Lectura — pública, cualquiera puede ver el catálogo
 router.get('/', productController.listar);
 router.get('/admin', requireAuth, requireAdmin, productController.listarAdmin);
+router.get('/:id', productController.obtener);
 router.patch('/:id/visibility', requireAuth, requireAdmin, productController.visibilidad);
 
 // Escritura — antes estaban abiertas a cualquiera que conociera la URL.

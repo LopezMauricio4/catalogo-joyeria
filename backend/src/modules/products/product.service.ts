@@ -80,6 +80,12 @@ export class ProductService {
     return (await this.db.product.findMany({ where: { visible: true }, orderBy: { createdAt: 'desc' } })).map(product => presentProduct(product));
   }
 
+  async obtenerProducto(id: string): Promise<ProductoRespuesta> {
+    const product = await this.db.product.findUnique({ where: { id, visible: true } });
+    if (!product) throw new ProductError('Producto no encontrado.', 404);
+    return presentProduct(product);
+  }
+
   async obtenerProductosAdmin(): Promise<ProductoRespuesta[]> {
     return (await this.db.product.findMany({ orderBy: { createdAt: 'desc' } })).map(product => presentProduct(product));
   }

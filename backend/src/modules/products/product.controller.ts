@@ -17,6 +17,10 @@ export class ProductController {
   listar = async (_req: Request, res: Response) => {
     res.json(await productService.obtenerProductos());
   };
+  obtener = async (req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(await productService.obtenerProducto(id(req)));
+  };
   listarAdmin = async (_req: Request, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json(await productService.obtenerProductosAdmin());
