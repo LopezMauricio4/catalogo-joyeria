@@ -1,4 +1,10 @@
 // Datos de contacto e identificación suministrados por el negocio.
+const street = 'Calle 13 #5-2D';
+const apartment = 'Apartamento 2';
+const neighborhood = 'Altamira';
+const city = 'Florencia, Caquetá, Colombia';
+const addressLines = [street, apartment, `${neighborhood}, ${city}`];
+
 export const business = {
   brand: 'ALPEZ Joyería',
   legalName: 'Mauricio López y Kevin Alirio Almario',
@@ -7,11 +13,10 @@ export const business = {
     { name: 'Kevin Alirio Almario', identification: 'C.C. 1116913652' },
   ],
   nit: '',
-  address: 'Barrio Abbas Turbay, Florencia, Caquetá, Colombia',
-  // Lo que se muestra en el pie de página; la dirección completa queda en las páginas legales.
-  city: 'Florencia, Caquetá, Colombia',
-  // El mapa del inicio marca solo el barrio, nunca una casa exacta.
-  mapArea: 'Abbas Turbay, Florencia, Caquetá, Colombia',
+  address: addressLines.join(', '),
+  addressLines,
+  city,
+  mapAddress: [street, neighborhood, city].join(', '),
   email: 'alpezjoyeria@gmail.com',
   phone: '+57 310 575 8222',
   whatsappNumber: '573105758222',
