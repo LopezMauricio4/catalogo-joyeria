@@ -67,12 +67,18 @@ export class SalesService {
     return { sales: sales.map(sale => ({ ...sale, lines: sale.lines.map(presentSaleLine) })), total, page, pages: Math.max(1, Math.ceil(total / take)) };
   }
 
-  // Permanent delete of a sale: what it took from inventory goes back to stock, then its lines go.
-  // Finance totals are computed from sales, so they update on their own.
+  // Permanent delete of a sale outside closed finance cycles. Its stock returns to inventory.
   async remove(id: string) {
     return this.transact(async tx => {
       const sale = await tx.sale.findUnique({ where: { id }, include: { movements: true } });
       if (!sale) throw new SaleError('Venta no encontrada.', 404);
+      // The finance cycle uses the registration date. Read it in the same transaction as the delete.
+      const cycle = await tx.financeCycle.findFirst({
+        where: { openedAt: { lte: sale.createdAt }, closedAt: { gt: sale.createdAt } },
+        select: { number: true },
+      });
+      if (cycle) throw new SaleError(`No se puede eliminar esta venta porque pertenece al ciclo financiero cerrado ${cycle.number}.`, 409);
+
       for (const movement of [...sale.movements].sort((a, b) => a.itemId.localeCompare(b.itemId))) {
         const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id: movement.itemId } });
         await tx.inventoryItem.update({ where: { id: item.id }, data: { stock: item.stock.sub(movement.quantity) } });

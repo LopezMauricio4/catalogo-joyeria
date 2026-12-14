@@ -144,13 +144,25 @@ export class InventoryService {
     });
   }
 
-  // Permanent delete of an article with its stock history. Articles used in a registered sale cannot go:
-  // that sale must be deleted first so sales and finance totals stay true.
+  // Keep stock history when it contributes to a closed finance cycle or a registered sale.
   async remove(id: string) {
     return this.transact(async transaction => {
       const item = await transaction.inventoryItem.findUnique({ where: { id }, select: { id: true, _count: { select: { saleLines: true } } } });
       if (!item) throw new InventoryError('Artículo de inventario no encontrado.', 404);
-      if (item._count.saleLines) throw new InventoryError('Este artículo está en ventas registradas. Elimina primero esas ventas desde Ventas.', 409);
+      if (item._count.saleLines) throw new InventoryError('Este artículo está asociado a ventas registradas. Puedes desactivarlo para conservar su historial.', 409);
+
+      const [cycle] = await transaction.$queryRaw<{ number: number }[]>`
+        SELECT cycle."number"
+        FROM "InventoryMovement" AS movement
+        JOIN "FinanceCycle" AS cycle
+          ON movement."createdAt" >= cycle."openedAt"
+          AND movement."createdAt" < cycle."closedAt"
+        WHERE movement."itemId" = ${id} AND movement."type" = 'PURCHASE'
+        ORDER BY cycle."number" DESC
+        LIMIT 1
+      `;
+      if (cycle) throw new InventoryError(`No se puede eliminar este artículo porque tiene compras en el ciclo financiero cerrado ${cycle.number}. Puedes desactivarlo para conservar su historial.`, 409);
+
       await transaction.inventoryMovement.deleteMany({ where: { itemId: id } });
       await transaction.productComponent.deleteMany({ where: { itemId: id } });
       await transaction.inventoryItem.delete({ where: { id } });
