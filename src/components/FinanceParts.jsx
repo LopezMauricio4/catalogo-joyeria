@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useDraftState } from '../hooks/useDraftState';
-import { ArrowLeftRight, Loader2, PackagePlus, Receipt, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Loader2, PackagePlus, Pencil, Receipt, Trash2 } from 'lucide-react';
 import ArticleSearch from './ArticleSearch';
 import FieldError from './FieldError';
 import Modal from './Modal';
@@ -11,6 +11,9 @@ import { inventoryName } from '../utils/inventoryName';
 const shortDate = value => new Date(value).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const dayLabel = value => new Date(value).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 const unitNames = { unidad: 'Unidades', par: 'Pares', gramo: 'Gramos', metro: 'Metros', milimetro: 'Milímetros' };
+const unitSingularNames = { unidad: 'unidad', par: 'par', gramo: 'gramo', metro: 'metro', milimetro: 'milímetro' };
+const quantityFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
+const quantityUnit = (quantity, unit) => quantity === 1 ? unitSingularNames[unit] || unit : (unitNames[unit] || unit).toLowerCase();
 // "15.000", "15000" and "$ 15.000,50" all read as pesos.
 const parseAmount = value => {
   const clean = String(value || '').replace(/[\s$]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
@@ -150,50 +153,152 @@ export function ExpenseForm({ categories, services, onSaved }) {
   </form>;
 }
 
-export function ReinvestmentForm({ items, services, onSaved }) {
-  const picker = useRef(null);
-  const [values, setValues] = useDraftState('reinvest:form', { article: '', quantity: '', unitCost: '', note: '' });
-  const item = items.find(entry => entry.id === values.article);
-  const quantity = Number(String(values.quantity).replace(',', '.'));
-  const unitCost = parseAmount(values.unitCost);
-  const total = quantity > 0 && unitCost >= 0 ? quantity * unitCost : NaN;
+function ExpenseEditForm({ expense, categories, services, onCancel, onSaved, onBusyChange }) {
+  const [values, setValues] = useState({
+    category: expense.category,
+    description: expense.description || '',
+    amount: String(expense.amount),
+  });
   const { form, errors, failure, busy, submit, clear } = useMoneyForm(
     () => {
       const found = {};
-      if (!item) found.article = 'Busca y elige el artículo que compraste.';
-      if (!(quantity > 0)) found.quantity = 'Escribe cuántos compraste.';
-      if (!(unitCost >= 0) || values.unitCost === '') found.unitCost = 'Escribe cuánto costó cada uno.';
+      if (!categories.includes(values.category)) found.category = 'Elige el tipo de gasto.';
+      if (!(parseAmount(values.amount) > 0)) found.amount = 'Escribe un monto mayor que cero.';
       return found;
     },
-    () => services.addInventoryMovement(item.id, { type: 'PURCHASE', quantity: String(quantity), unitCost: String(unitCost), note: values.note || 'Reinversión' }),
-    () => { setValues({ article: '', quantity: '', unitCost: '', note: '' }); onSaved(); },
+    () => services.updateExpense(expense.id, {
+      category: values.category,
+      description: values.description,
+      amount: String(parseAmount(values.amount)),
+    }),
+    onSaved,
   );
-  const update = event => { const { name, value } = event.target; setValues(current => ({ ...current, [name]: value })); clear(name); };
+  useEffect(() => { form.current?.querySelector('select')?.focus(); }, [form]);
+  const update = event => {
+    const { name, value } = event.target;
+    setValues(current => ({ ...current, [name]: value }));
+    clear(name);
+  };
+  const save = async event => {
+    onBusyChange(true);
+    try { await submit(event); }
+    finally { onBusyChange(false); }
+  };
+
+  return <form ref={form} className="money-detail-edit" onSubmit={save} noValidate aria-labelledby="expense-edit-title">
+    <h3 id="expense-edit-title">Modificar gasto</h3>
+    <p>El disponible se recalculará para {expense.createdByName}.</p>
+    <fieldset disabled={busy}>
+      <label className="inventory-field">Tipo de gasto
+        <select name="category" value={values.category} onChange={update} {...fieldProps(errors, 'category')}>
+          {categories.map(category => <option key={category}>{category}</option>)}
+        </select>
+        <FieldError id="category-error" message={errors.category} />
+      </label>
+      <label className="inventory-field"><span>Descripción <span className="admin-optional">(opcional)</span></span>
+        <input name="description" maxLength={200} value={values.description} onChange={update} />
+      </label>
+      <AmountField id="expense-edit-amount" label="Monto" value={values.amount} onChange={update} errors={errors} />
+      {failure && <p role="alert" className="product-editor-error">{failure}</p>}
+      <div className="money-detail-actions">
+        <button type="button" className="shop-button shop-button-secondary" onClick={onCancel}>Cancelar</button>
+        <button type="submit" className="luxury-btn luxury-btn-primary">{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+      </div>
+    </fieldset>
+  </form>;
+}
+
+export function ReinvestmentForm({ items, itemsLoading = false, itemsError = '', onRetry, services, onSaved }) {
+  const picker = useRef(null);
+  const [draft, setDraft] = useDraftState('reinvest:form', { lines: [], note: '' });
+  const normalizeDraft = value => ({
+    lines: Array.isArray(value.lines) ? value.lines : value.article ? [{ itemId: value.article, quantity: value.quantity || '', unitCost: value.unitCost || '' }] : [],
+    note: value.note || '',
+  });
+  const values = normalizeDraft(draft);
+  const setValues = update => setDraft(current => normalizeDraft(typeof update === 'function' ? update(normalizeDraft(current)) : update));
+  const availableItems = items.filter(item => item.active && !values.lines.some(line => line.itemId === item.id));
+  const quantityValue = line => String(line.quantity).trim().replace(',', '.');
+  const quantityFor = line => /^\d+(\.\d{1,6})?$/.test(quantityValue(line)) ? Number(quantityValue(line)) : NaN;
+  const costFor = line => parseAmount(line.unitCost);
+  const lineIsValid = line => Number.isFinite(quantityFor(line)) && quantityFor(line) > 0 && costFor(line) >= 0 && line.unitCost !== '';
+  const total = values.lines.length && values.lines.every(lineIsValid)
+    ? values.lines.reduce((sum, line) => sum + Math.round(quantityFor(line) * costFor(line) * 100) / 100, 0)
+    : NaN;
+  const { form, errors, failure, busy, submit, clear } = useMoneyForm(
+    () => {
+      const found = {};
+      if (!values.lines.length) found.article = 'Agrega al menos un artículo a la reinversión.';
+      values.lines.forEach(line => {
+        if (!(Number.isFinite(quantityFor(line)) && quantityFor(line) > 0)) found[`quantity-${line.itemId}`] = 'Escribe una cantidad mayor que cero y con máximo seis decimales.';
+        if (!(costFor(line) >= 0) || line.unitCost === '') found[`unitCost-${line.itemId}`] = 'Escribe el costo unitario.';
+      });
+      return found;
+    },
+    requestKey => services.addInventoryPurchaseBatch({
+      requestKey,
+      note: values.note,
+      items: values.lines.map(line => ({
+        itemId: line.itemId,
+        quantity: quantityValue(line),
+        unitCost: String(costFor(line)),
+      })),
+    }),
+    () => { setValues({ lines: [], note: '' }); onSaved(); },
+  );
+  const updateNote = event => setValues(current => ({ ...current, note: event.target.value }));
+  const updateLine = (itemId, field, value) => {
+    setValues(current => ({ ...current, lines: current.lines.map(line => line.itemId === itemId ? { ...line, [field]: value } : line) }));
+    clear(`${field}-${itemId}`);
+  };
   const choose = id => {
     const chosen = items.find(entry => entry.id === id);
-    setValues(current => ({ ...current, article: id, unitCost: chosen && current.unitCost === '' ? String(Number(chosen.unitCost) || '') : current.unitCost }));
+    if (!chosen || values.lines.some(line => line.itemId === id)) return;
+    setValues(current => ({
+      ...current,
+      lines: [...current.lines, { itemId: id, quantity: '', unitCost: String(Number(chosen.unitCost) || '') }],
+    }));
     clear('article');
   };
   return <form ref={form} className="money-form" onSubmit={submit} noValidate aria-labelledby="reinvest-title">
     <h2 id="reinvest-title"><PackagePlus size={18} aria-hidden="true" />Registrar reinversión</h2>
-    <fieldset disabled={busy}>
-      <div className="inventory-field"><label htmlFor="reinvest-article">Artículo</label>
-        <ArticleSearch ref={picker} id="reinvest-article" items={items} value={values.article} onChange={choose} allowEmpty invalid={Boolean(errors.article)} describedBy={errors.article ? 'article-error' : undefined} />
+    {itemsLoading && <p className="money-form-help" role="status">Cargando artículos del inventario…</p>}
+    {itemsError && <div role="alert" className="money-form-load-error"><p>No se pudo cargar el inventario. {itemsError}</p><button type="button" className="shop-button shop-button-secondary" onClick={onRetry}>Volver a cargar</button></div>}
+    <fieldset disabled={busy || itemsLoading || Boolean(itemsError)}>
+      <div className="inventory-field"><label htmlFor="reinvest-article">Buscar y agregar artículos</label>
+        <ArticleSearch ref={picker} id="reinvest-article" items={availableItems} value="" onChange={choose} allowEmpty invalid={Boolean(errors.article)} describedBy={errors.article ? 'article-error' : undefined} />
         <FieldError id="article-error" message={errors.article} />
       </div>
-      <div className="money-form-pair">
-        <label className="inventory-field" htmlFor="reinvest-quantity"><span>Cantidad{item && <span className="admin-optional"> ({(unitNames[item.unit] || item.unit).toLowerCase()})</span>}</span>
-          <input id="reinvest-quantity" name="quantity" type="text" inputMode="decimal" autoComplete="off" value={values.quantity} onChange={update} placeholder="Ej. 10" {...fieldProps(errors, 'quantity')} />
-          <FieldError id="quantity-error" message={errors.quantity} />
-        </label>
-        <AmountField id="reinvest-cost" name="unitCost" label="Costo unitario" value={values.unitCost} onChange={update} errors={errors} placeholder="Ej. 2.500" />
-      </div>
-      <label className="inventory-field"><span>Nota <span className="admin-optional">(opcional)</span></span><input name="note" maxLength={200} value={values.note} onChange={update} placeholder="Ej. Proveedor del centro" /></label>
-      <p className="money-form-total" aria-live="polite"><span>Total</span><strong>{Number.isFinite(total) ? money(total) : '—'}</strong></p>
+      {!itemsLoading && !itemsError && !items.some(item => item.active) && <p className="money-form-empty">No hay artículos activos en el inventario para registrar una reinversión.</p>}
+      {values.lines.length > 0 && <div className="money-reinvestment-lines" aria-label="Artículos de esta reinversión">
+        {values.lines.map(line => {
+          const item = items.find(entry => entry.id === line.itemId);
+          const quantityName = `quantity-${line.itemId}`;
+          const costName = `unitCost-${line.itemId}`;
+          return <div className="money-reinvestment-line" key={line.itemId}>
+            <div className="money-reinvestment-line-heading">
+              <h3>{item ? inventoryName(item) : 'Artículo no disponible'}</h3>
+              <button type="button" className="money-reinvestment-remove" aria-label={`Quitar ${item ? inventoryName(item) : 'artículo'} de la reinversión`} onClick={() => {
+                setValues(current => ({ ...current, lines: current.lines.filter(entry => entry.itemId !== line.itemId) }));
+                clear(quantityName); clear(costName);
+              }}><Trash2 size={17} aria-hidden="true" /></button>
+            </div>
+            <div className="money-form-pair">
+              <label className="inventory-field"><span>Cantidad{item && <span className="admin-optional"> ({(unitNames[item.unit] || item.unit).toLowerCase()})</span>}</span>
+                <input name={quantityName} type="text" inputMode="decimal" autoComplete="off" value={line.quantity} onChange={event => updateLine(line.itemId, 'quantity', event.target.value)} placeholder="Ej. 10" {...fieldProps(errors, quantityName)} />
+                <FieldError id={`${quantityName}-error`} message={errors[quantityName]} />
+              </label>
+              <AmountField id={costName} name={costName} label="Costo unitario" value={line.unitCost} onChange={event => updateLine(line.itemId, 'unitCost', event.target.value)} errors={errors} placeholder="Ej. 2.500" />
+            </div>
+          </div>;
+        })}
+      </div>}
+      {!itemsLoading && !itemsError && items.some(item => item.active) && availableItems.length === 0 && values.lines.length > 0 && <p className="money-form-help">Ya agregaste todos los artículos activos disponibles.</p>}
+      <label className="inventory-field"><span>Nota de la reinversión <span className="admin-optional">(opcional)</span></span><input name="note" maxLength={200} value={values.note} onChange={updateNote} placeholder="Ej. Compra al proveedor del centro" /></label>
+      <p className="money-form-total" aria-live="polite"><span>Total de la reinversión</span><strong>{Number.isFinite(total) ? money(total) : '—'}</strong></p>
       {failure && <p role="alert" className="product-editor-error">{failure}</p>}
-      <button type="submit" className="luxury-btn luxury-btn-primary">{busy ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" />Guardando…</> : 'Registrar compra'}</button>
+      <button type="submit" className="luxury-btn luxury-btn-primary">{busy ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" />Guardando…</> : 'Guardar reinversión'}</button>
     </fieldset>
-    {item && <span className="sr-only">Elegido: {inventoryName(item)}</span>}
   </form>;
 }
 
@@ -227,25 +332,33 @@ export function TransferForm({ people, balance, services, onSaved }) {
 const kinds = { expense: 'Gasto', reinvestment: 'Reinversión', transfer: 'Envío' };
 const signed = entry => `${entry.kind === 'transfer' ? '' : '− '}${money(Math.abs(entry.amount))}`;
 
-/** One line per movement (name and amount); tapping it opens a small detail window. */
-export function Activity({ entries, canDelete, services, onDeleted, empty }) {
+/** One line per expense or reinvestment; tapping it opens its details. */
+export function Activity({ entries, canDelete, services, onDeleted, empty, categories = [] }) {
   const [open, setOpen] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const editButton = useRef(null);
   if (!entries.length) return <div className="admin-block-empty"><p>{empty}</p></div>;
-  const show = entry => { setOpen(entry); setConfirming(false); setFailure(''); };
-  const close = () => { if (!busy) setOpen(null); };
+  const show = entry => { setOpen(entry); setConfirming(false); setEditing(false); setFailure(''); };
+  const close = () => { if (!busy) { setOpen(null); setEditing(false); } };
+  const stopEditing = () => {
+    setEditing(false);
+    requestAnimationFrame(() => editButton.current?.focus());
+  };
   const remove = async () => {
     setBusy(true); setFailure('');
     try {
       if (open.kind === 'expense') await services.deleteExpense(open.id); else await services.deleteTransfer(open.id);
       const kind = open.kind;
-      setOpen(null); onDeleted(kind === 'expense' ? 'Gasto borrado' : 'Envío borrado');
+      setOpen(null);
+      onDeleted(kind === 'expense' ? `Gasto borrado. El importe volvió al disponible de ${open.who}.` : 'Envío borrado');
     } catch (problem) { setFailure(problem.message); }
     finally { setBusy(false); }
   };
   const deletable = open && canDelete && open.mine && open.kind !== 'reinvestment';
+  const editable = deletable && open.kind === 'expense';
   return <>
     <ul className="money-activity">{entries.map(entry => <li key={`${entry.kind}-${entry.id}`} className={`is-${entry.kind}`}>
       <button type="button" className="money-activity-row" aria-haspopup="dialog" onClick={() => show(entry)}>
@@ -262,11 +375,47 @@ export function Activity({ entries, canDelete, services, onDeleted, empty }) {
           <div><dt>Fecha</dt><dd>{shortDate(open.at)}</dd></div>
           {(open.rows || []).filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
-        {failure && <p role="alert" className="product-editor-error">{failure}</p>}
-        {deletable && (confirming
-          ? <div className="money-detail-confirm"><p>¿Borrar? El saldo se recalcula y no se puede deshacer.</p>
-            <div className="money-dialog-actions"><button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => setConfirming(false)}>Conservar</button><button type="button" className="shop-button money-danger-button" disabled={busy} onClick={remove}>{busy ? 'Borrando…' : 'Sí, borrar'}</button></div></div>
-          : <button type="button" className="money-detail-delete" onClick={() => setConfirming(true)}><Trash2 size={16} aria-hidden="true" />Borrar {kinds[open.kind].toLowerCase()}</button>)}
+        {open.items?.length > 0 && <div className="money-reinvestment-detail">
+          <h3>Artículos incluidos</h3>
+          <ul>{open.items.map(item => {
+            const quantity = Number(item.quantity);
+            return <li key={item.id}>
+              <span><strong>{item.name}</strong><small>{quantityFormat.format(quantity)} {quantityUnit(quantity, item.unit)} × {money(item.unitCost)}</small></span>
+              <strong>{money(item.total)}</strong>
+            </li>;
+          })}</ul>
+        </div>}
+        {failure && !editing && <p role="alert" className="product-editor-error">{failure}</p>}
+        {editing
+          ? <ExpenseEditForm
+            key={open.id}
+            expense={open.record}
+            categories={categories}
+            services={services}
+            onBusyChange={setBusy}
+            onCancel={stopEditing}
+            onSaved={() => {
+              const who = open.who;
+              setOpen(null);
+              onDeleted(`Gasto modificado. Disponible actualizado para ${who}.`);
+            }}
+          />
+          : deletable && (confirming
+            ? <div className="money-detail-confirm">
+              <p>{open.kind === 'expense'
+                ? `El importe de ${money(Math.abs(open.amount))} volverá al disponible de ${open.who}. Esta acción no se puede deshacer.`
+                : '¿Borrar este envío? El saldo se recalcula y no se puede deshacer.'}</p>
+              <div className="money-dialog-actions">
+                <button type="button" className="shop-button shop-button-secondary" disabled={busy} onClick={() => setConfirming(false)}>Conservar</button>
+                <button type="button" className="shop-button money-danger-button" disabled={busy} onClick={remove}>{busy ? 'Borrando…' : 'Sí, borrar'}</button>
+              </div>
+            </div>
+            : <div className="money-detail-actions">
+              {editable && <button ref={editButton} type="button" className="shop-button shop-button-secondary" onClick={() => { setEditing(true); setFailure(''); }}>
+                <Pencil size={16} aria-hidden="true" />Modificar gasto
+              </button>}
+              <button type="button" className="money-detail-delete" onClick={() => setConfirming(true)}><Trash2 size={16} aria-hidden="true" />Borrar {kinds[open.kind].toLowerCase()}</button>
+            </div>)}
       </div>}
     </Modal>
   </>;

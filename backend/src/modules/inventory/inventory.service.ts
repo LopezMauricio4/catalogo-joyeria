@@ -1,5 +1,5 @@
 import { stockTransaction } from '../../lib/transactions.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { InventoryMovementType, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { subirMultiplesACloudinary } from '../../cloudinary.js';
@@ -19,6 +19,50 @@ const parseNumber = (value: unknown, label: string, minimum = 0) => {
   if (!Number.isFinite(parsed) || parsed < minimum) throw new InventoryError(`${label} debe ser un número válido.`);
   return parsed;
 };
+
+function parsePurchaseBatch(input: unknown) {
+  if (!input || typeof input !== 'object') throw new InventoryError('La reinversión no es válida.');
+  const data = input as Record<string, unknown>;
+  const requestKey = typeof data.requestKey === 'string' ? data.requestKey.trim() : '';
+  if (!/^[\da-f-]{36}$/i.test(requestKey)) throw new InventoryError('Identificador de registro no válido.');
+  if (!Array.isArray(data.items) || data.items.length === 0) throw new InventoryError('Agrega al menos un artículo a la reinversión.');
+
+  const seen = new Set<string>();
+  const lines = data.items.map((value, position) => {
+    if (!value || typeof value !== 'object') throw new InventoryError('Uno de los artículos no es válido.');
+    const line = value as Record<string, unknown>;
+    const itemId = typeof line.itemId === 'string' ? line.itemId.trim() : '';
+    if (!itemId) throw new InventoryError('Elige un artículo del inventario.');
+    if (seen.has(itemId)) throw new InventoryError('Cada artículo debe aparecer una sola vez en la reinversión.');
+    seen.add(itemId);
+
+    const decimal = (raw: unknown, label: string, scale: number, allowZero: boolean) => {
+      if (typeof raw !== 'string' && typeof raw !== 'number') throw new InventoryError(`${label} debe ser un número válido.`);
+      let parsed: Prisma.Decimal;
+      try { parsed = new Prisma.Decimal(raw); } catch { throw new InventoryError(`${label} debe ser un número válido.`); }
+      const maximum = new Prisma.Decimal(scale === 6 ? '999999999999.999999' : '9999999999999999.99');
+      if (!parsed.isFinite() || (allowZero ? parsed.lt(0) : !parsed.isPositive()) || parsed.gt(maximum) || !parsed.equals(parsed.toDecimalPlaces(scale))) {
+        throw new InventoryError(`${label} debe ser ${allowZero ? 'mayor o igual que cero' : 'mayor que cero'}, admitir máximo ${scale} decimales y no superar el límite del inventario.`);
+      }
+      return parsed;
+    };
+
+    return {
+      itemId,
+      quantity: decimal(line.quantity, 'La cantidad', 6, false),
+      unitCost: decimal(line.unitCost, 'El costo unitario', 2, true),
+      position,
+    };
+  });
+  const note = typeof data.note === 'string' ? data.note.trim().slice(0, 200) || null : null;
+  const canonicalItems = [...lines].sort((a, b) => a.itemId.localeCompare(b.itemId)).map(line => ({
+    itemId: line.itemId,
+    quantity: line.quantity.toFixed(6),
+    unitCost: line.unitCost.toFixed(2),
+  }));
+  const requestHash = createHash('sha256').update(JSON.stringify({ note, items: canonicalItems })).digest('hex');
+  return { requestKey, requestHash, note, lines };
+}
 
 const imageUrl = (value: string) => {
   try {
@@ -70,7 +114,7 @@ const parseItem = (input: InventoryItemDTO) => {
 };
 
 export class InventoryService {
-  constructor(private db: Pick<typeof prisma, 'inventoryItem' | 'inventoryMovement'> = prisma,
+  constructor(private db: Pick<typeof prisma, 'inventoryItem' | 'inventoryMovement' | 'inventoryPurchaseBatch' | 'inventoryPurchaseLine'> = prisma,
     private uploadImages = subirMultiplesACloudinary,
     private transact: typeof stockTransaction = stockTransaction) {}
 
@@ -141,6 +185,75 @@ export class InventoryService {
         : unitCost;
       const updated = await transaction.inventoryItem.update({ where: { id }, data: { stock: resultingStock, unitCost: type === 'PURCHASE' ? averageCost : item.unitCost } });
       return { item: updated, movement };
+    });
+  }
+
+  async addPurchaseBatch(input: unknown, actor: { sub: string; name: string }) {
+    const parsed = parsePurchaseBatch(input);
+    return this.transact(async transaction => {
+      const existing = await transaction.inventoryPurchaseBatch.findUnique({
+        where: { requestKey: parsed.requestKey },
+        include: { lines: { orderBy: { position: 'asc' } } },
+      });
+      if (existing) {
+        if (existing.createdBy !== actor.sub || existing.requestHash !== parsed.requestHash) {
+          throw new InventoryError('Este registro ya se usó con otros datos. Actualiza la página.', 409);
+        }
+        return existing;
+      }
+
+      const createdAt = new Date();
+      const batch = await transaction.inventoryPurchaseBatch.create({
+        data: {
+          requestKey: parsed.requestKey,
+          requestHash: parsed.requestHash,
+          note: parsed.note,
+          createdBy: actor.sub,
+          createdByName: actor.name,
+          createdAt,
+        },
+      });
+      const savedLines = [];
+      for (const line of [...parsed.lines].sort((a, b) => a.itemId.localeCompare(b.itemId))) {
+        const item = await transaction.inventoryItem.findUnique({ where: { id: line.itemId } });
+        if (!item) throw new InventoryError('Uno de los artículos ya no existe. Actualiza el inventario.', 404);
+        if (!item.active) throw new InventoryError(`${item.name} está inactivo. Actualiza el inventario antes de registrar la reinversión.`, 409);
+
+        const resultingStock = item.stock.add(line.quantity);
+        const averageCost = item.stock.gt(0)
+          ? item.stock.mul(item.unitCost).add(line.quantity.mul(line.unitCost)).div(resultingStock).toDecimalPlaces(2)
+          : line.unitCost;
+        await transaction.inventoryMovement.create({
+          data: {
+            itemId: item.id,
+            type: 'PURCHASE',
+            quantity: line.quantity,
+            previousStock: item.stock,
+            resultingStock,
+            unitCost: line.unitCost,
+            note: parsed.note || 'Reinversión',
+            createdBy: actor.sub,
+            createdAt,
+            purchaseBatchId: batch.id,
+          },
+        });
+        savedLines.push(await transaction.inventoryPurchaseLine.create({
+          data: {
+            batchId: batch.id,
+            itemId: item.id,
+            itemName: item.name,
+            unit: item.unit,
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+            position: line.position,
+          },
+        }));
+        await transaction.inventoryItem.update({
+          where: { id: item.id },
+          data: { stock: resultingStock, unitCost: averageCost },
+        });
+      }
+      return { ...batch, lines: savedLines };
     });
   }
 

@@ -53,6 +53,7 @@ model InventoryItem {
   salePrice   Decimal            @default(0) @db.Decimal(18, 2)
   active      Boolean            @default(true)
   movements   InventoryMovement[]
+  purchaseLines InventoryPurchaseLine[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   components  ProductComponent[]
@@ -60,21 +61,24 @@ model InventoryItem {
 }
 
 model InventoryMovement {
-  id          String                @id @default(uuid())
-  itemId      String
-  type        InventoryMovementType
-  quantity    Decimal @db.Decimal(18, 6)
-  previousStock Decimal @db.Decimal(18, 6)
+  id             String                @id @default(uuid())
+  itemId         String
+  type           InventoryMovementType
+  quantity       Decimal @db.Decimal(18, 6)
+  previousStock  Decimal @db.Decimal(18, 6)
   resultingStock Decimal @db.Decimal(18, 6)
-  unitCost    Decimal? @db.Decimal(18, 2)
-  note        String?
-  createdBy   String?
-  createdAt   DateTime              @default(now())
-  item        InventoryItem         @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  saleId      String?
-  sale        Sale? @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  unitCost       Decimal? @db.Decimal(18, 2)
+  note           String?
+  createdBy      String?
+  createdAt      DateTime              @default(now())
+  item           InventoryItem         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  purchaseBatchId String?
+  purchaseBatch InventoryPurchaseBatch? @relation(fields: [purchaseBatchId], references: [id], onDelete: SetNull)
+  saleId         String?
+  sale           Sale?                 @relation(fields: [saleId], references: [id], onDelete: Restrict)
 
   @@index([itemId, createdAt])
+  @@index([purchaseBatchId])
 }
 
 model ProductComponent {
@@ -106,13 +110,42 @@ model Sale {
   @@index([occurredAt])
 }
 
+model InventoryPurchaseBatch {
+  id            String                  @id @default(uuid())
+  requestKey    String                  @unique
+  requestHash   String
+  note          String?
+  createdBy     String
+  createdByName String
+  createdAt     DateTime                @default(now())
+  lines         InventoryPurchaseLine[]
+  movements     InventoryMovement[]
+
+  @@index([createdAt])
+}
+
+model InventoryPurchaseLine {
+  id       String                 @id @default(uuid())
+  batchId  String
+  batch    InventoryPurchaseBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  itemId   String?
+  item     InventoryItem?         @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  itemName String
+  unit     String
+  quantity Decimal                @db.Decimal(18, 6)
+  unitCost Decimal                @db.Decimal(18, 2)
+  position Int
+
+  @@index([batchId, position])
+}
+
 model SaleLine {
   id String @id @default(uuid())
   saleId String
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Restrict)
   productId String?
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  itemId String?
+  itemId    String?
   item InventoryItem? @relation(fields: [itemId], references: [id], onDelete: Restrict)
   name String
   sku String?

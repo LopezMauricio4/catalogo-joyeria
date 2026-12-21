@@ -12,6 +12,7 @@ router.get('/', async (req, res) => {
 });
 router.post('/balances/link', async (req, res) => { res.json({ ok: true, ...await service.linkPendingBalance(req.body, req.user!) }); });
 router.post('/expenses', async (req, res) => { res.status(201).json({ ok: true, expense: await service.addExpense(req.body, req.user!) }); });
+router.patch('/expenses/:id', async (req, res) => { res.json({ ok: true, expense: await service.updateExpense(String(req.params.id), req.body, req.user!) }); });
 router.delete('/expenses/:id', async (req, res) => { await service.removeExpense(String(req.params.id), req.user!); res.json({ ok: true }); });
 router.post('/transfers', async (req, res) => { res.status(201).json({ ok: true, transfer: await service.addTransfer(req.body, req.user!) }); });
 router.delete('/transfers/:id', async (req, res) => { await service.removeTransfer(String(req.params.id), req.user!); res.json({ ok: true }); });

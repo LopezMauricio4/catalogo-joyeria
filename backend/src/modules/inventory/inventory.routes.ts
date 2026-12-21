@@ -11,6 +11,7 @@ router.get('/', controller.list);
 router.post('/', upload.array('imagenes', 5), controller.create);
 router.put('/:id', upload.array('imagenes', 5), controller.update);
 router.delete('/:id', controller.remove);
+router.post('/purchases', controller.purchaseBatch);
 router.get('/:id/movements', controller.movements);
 router.post('/:id/movements', controller.movement);
 

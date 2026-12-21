@@ -54,6 +54,15 @@ export const addInventoryMovement = async (id, movement) => {
   return normalizeItem(data.item);
 };
 
+export const addInventoryPurchaseBatch = async purchase => {
+  const response = await fetch(`${API_BASE_URL}/inventory/purchases`, {
+    method: 'POST',
+    headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(purchase),
+  });
+  return responseData(response);
+};
+
 const normalizeMovement = movement => ({
   ...movement,
   quantity: Number(movement.quantity ?? 0),

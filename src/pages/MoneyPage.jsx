@@ -5,36 +5,42 @@ import Modal from '../components/Modal';
 import { Activity, ClosedNote, CloseCycle, ExpenseForm, FinanceHeading, ReinvestmentForm } from '../components/FinanceParts';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useToast } from '../hooks/useToast';
-import { fetchFinance, createExpense, deleteExpense, deleteTransfer, closeCycle } from '../services/financeApi';
-import { fetchInventory, addInventoryMovement } from '../services/inventoryApi';
+import { fetchFinance, createExpense, updateExpense, deleteExpense, deleteTransfer, closeCycle } from '../services/financeApi';
+import { fetchInventory, addInventoryPurchaseBatch } from '../services/inventoryApi';
 import { formatCop as money } from '../utils/adminFormat';
 
-const defaultServices = { fetchFinance, createExpense, deleteExpense, deleteTransfer, closeCycle, fetchInventory, addInventoryMovement };
-const quantityFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 6 });
+const defaultServices = { fetchFinance, createExpense, updateExpense, deleteExpense, deleteTransfer, closeCycle, fetchInventory, addInventoryPurchaseBatch };
 
 /** Finanzas: the cycle's totals, expenses and reinvestments. Balances and transfers live in Control. */
 export default function MoneyPage({ services = defaultServices }) {
   const { showToast } = useToast();
   const { data, error, loading, revision, reload, showCycle } = useFinanceData(services);
-  const [items, setItems] = useState([]);
+  const [inventory, setInventory] = useState({ revision: null, items: [], error: '' });
   const [closing, setClosing] = useState(false);
 
   const open = data?.cycle.open;
+  const items = inventory.items;
+  const itemsLoading = Boolean(open && inventory.revision !== revision);
+  const itemsError = inventory.revision === revision ? inventory.error : '';
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    services.fetchInventory(controller.signal).then(list => { if (!controller.signal.aborted) setItems(list); }).catch(() => {});
+    services.fetchInventory(controller.signal)
+      .then(list => { if (!controller.signal.aborted) setInventory({ revision, items: list, error: '' }); })
+      .catch(problem => { if (!controller.signal.aborted) setInventory(current => ({ revision, items: current.items, error: problem.message || 'No se pudo cargar el inventario.' })); });
     return () => controller.abort();
   }, [open, revision, services]);
 
   const me = data?.me;
   const activity = useMemo(() => data ? [
-    ...data.expenses.map(entry => ({ kind: 'expense', id: entry.id, at: entry.createdAt, who: entry.createdByName, mine: entry.createdBy === me.userId, title: entry.category, rows: [['Descripción', entry.description]], amount: -Number(entry.amount) })),
-    ...data.reinvestments.map(entry => ({ kind: 'reinvestment', id: entry.id, at: entry.createdAt, who: entry.createdByName, title: entry.name, rows: [['Cantidad', quantityFormat.format(Number(entry.quantity))], ['Costo unitario', money(entry.unitCost)], ['Nota', entry.note]], amount: -Number(entry.total) })),
+    ...data.expenses.map(entry => ({ kind: 'expense', id: entry.id, at: entry.createdAt, who: entry.createdByName, mine: entry.createdBy === me.userId, title: entry.category, rows: [['Descripción', entry.description]], record: entry, amount: -Number(entry.amount) })),
+    ...data.reinvestments.map(entry => ({ kind: 'reinvestment', id: entry.id, at: entry.createdAt, who: entry.createdByName, title: entry.items.length === 1 ? entry.name : `Compra de ${entry.items.length} artículos`, rows: entry.note ? [['Nota', entry.note]] : [], items: entry.items, amount: -Number(entry.total) })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)) : [], [data, me]);
 
   const saved = message => { showToast(message, 'success'); reload(); };
   const cycleLabel = data ? `Ciclo ${data.cycle.number}` : 'Ciclo';
+  const expenses = activity.filter(entry => entry.kind === 'expense');
+  const reinvestments = activity.filter(entry => entry.kind === 'reinvestment');
 
   return <section className="admin-page money-page mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <AdminNavigation />
@@ -59,11 +65,17 @@ export default function MoneyPage({ services = defaultServices }) {
 
         {data.cycle.open && <div className="money-forms">
           <ExpenseForm categories={data.categories} services={services} onSaved={() => saved('Gasto registrado a tu nombre')} />
-          <ReinvestmentForm items={items} services={services} onSaved={() => saved('Reinversión registrada y existencias actualizadas')} />
+          <ReinvestmentForm items={items} itemsLoading={itemsLoading} itemsError={itemsError} onRetry={reload} services={services} onSaved={() => saved('Reinversión registrada y existencias actualizadas')} />
         </div>}
 
-        <h2 className="money-section-title">Gastos y reinversiones</h2>
-        <Activity entries={activity} canDelete={data.cycle.open} services={services} onDeleted={saved} empty="Todavía no hay gastos ni reinversiones en este ciclo." />
+        <section className="money-activity-section" aria-labelledby="money-expenses-title">
+          <h2 className="money-section-title" id="money-expenses-title">Gastos</h2>
+          <Activity entries={expenses} canDelete={data.cycle.open} services={services} onDeleted={saved} empty="Todavía no hay gastos en este ciclo." categories={data.categories} />
+        </section>
+        <section className="money-activity-section" aria-labelledby="money-reinvestments-title">
+          <h2 className="money-section-title" id="money-reinvestments-title">Reinversiones</h2>
+          <Activity entries={reinvestments} canDelete={false} services={services} onDeleted={saved} empty="Todavía no hay reinversiones en este ciclo." />
+        </section>
       </>}
 
     <Modal open={closing} onClose={() => setClosing(false)} title={`¿Cerrar el ${cycleLabel.toLowerCase()}?`}>

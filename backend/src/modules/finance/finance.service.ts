@@ -27,10 +27,18 @@ const requestKey = (value: unknown) => {
   return key;
 };
 
-export function parseExpense(input: any) {
+const parseExpenseFields = (input: any) => {
   const category = text(input?.category, 60);
   if (!(expenseCategories as readonly string[]).includes(category)) throw new FinanceError('Elige el tipo de gasto.');
-  return { requestKey: requestKey(input?.requestKey), category, description: text(input?.description, 200) || null, amount: amount(input?.amount) };
+  return { category, description: text(input?.description, 200) || null, amount: amount(input?.amount) };
+};
+
+export function parseExpense(input: any) {
+  return { requestKey: requestKey(input?.requestKey), ...parseExpenseFields(input) };
+}
+
+export function parseExpenseUpdate(input: any) {
+  return parseExpenseFields(input);
 }
 
 export function parseTransfer(input: any) {
@@ -51,6 +59,7 @@ export function personTotals(records: {
   sales: { createdBy: string; createdByName: string; total: Prisma.Decimal.Value }[];
   expenses: { createdBy: string; createdByName: string; amount: Prisma.Decimal.Value }[];
   purchases: { createdBy: string | null; quantity: Prisma.Decimal.Value; unitCost: Prisma.Decimal.Value | null }[];
+  purchaseBatches?: { createdBy: string; createdByName: string; lines: { quantity: Prisma.Decimal.Value; unitCost: Prisma.Decimal.Value }[] }[];
   transfers: { fromUserId: string; fromName: string; toUserId: string; toName: string; amount: Prisma.Decimal.Value }[];
 }): PersonTotals[] {
   const people = new Map<string, PersonTotals>();
@@ -68,6 +77,12 @@ export function personTotals(records: {
     if (!row.createdBy) return;
     const entry = person(row.createdBy);
     entry.reinvestments = entry.reinvestments.add(D(row.quantity).abs().mul(D(row.unitCost)).toDecimalPlaces(2));
+  });
+  (records.purchaseBatches ?? []).forEach(batch => {
+    const entry = person(batch.createdBy, batch.createdByName);
+    batch.lines.forEach(line => {
+      entry.reinvestments = entry.reinvestments.add(D(line.quantity).mul(D(line.unitCost)).toDecimalPlaces(2));
+    });
   });
   records.transfers.forEach(transfer => {
     const from = person(transfer.fromUserId, transfer.fromName); from.transfersOut = from.transfersOut.add(D(transfer.amount));
@@ -160,15 +175,16 @@ export class FinanceService {
 
   private async cycleRecords(cycle: { id: string; openedAt: Date; closedAt: Date | null }, db: Db) {
     const createdAt = { gte: cycle.openedAt, ...(cycle.closedAt ? { lt: cycle.closedAt } : {}) };
-    const [members, balances, sales, expenses, purchases, transfers] = await Promise.all([
+    const [members, balances, sales, expenses, purchases, purchaseBatches, transfers] = await Promise.all([
       db.financeMember.findMany({ select: { userId: true, name: true } }),
       db.cycleBalance.findMany({ where: { cycleId: cycle.id } }),
       db.sale.findMany({ where: { createdAt }, select: { createdBy: true, createdByName: true, total: true, totalCost: true } }),
       db.expense.findMany({ where: { cycleId: cycle.id }, orderBy: { createdAt: 'desc' } }),
-      db.inventoryMovement.findMany({ where: { type: 'PURCHASE', createdAt }, orderBy: { createdAt: 'desc' }, select: { id: true, createdBy: true, createdAt: true, quantity: true, unitCost: true, note: true, item: { select: { name: true, unit: true } } } }),
+      db.inventoryMovement.findMany({ where: { type: 'PURCHASE', purchaseBatchId: null, createdAt }, orderBy: { createdAt: 'desc' }, select: { id: true, createdBy: true, createdAt: true, quantity: true, unitCost: true, note: true, item: { select: { name: true, unit: true } } } }),
+      db.inventoryPurchaseBatch.findMany({ where: { createdAt }, orderBy: { createdAt: 'desc' }, include: { lines: { orderBy: { position: 'asc' } } } }),
       db.moneyTransfer.findMany({ where: { cycleId: cycle.id }, orderBy: { createdAt: 'desc' } }),
     ]);
-    return { members, balances, sales, expenses, purchases, transfers };
+    return { members, balances, sales, expenses, purchases, purchaseBatches, transfers };
   }
 
   async overview(actor: Actor, cycleNumber?: number) {
@@ -199,7 +215,41 @@ export class FinanceService {
       people,
       expenses: records.expenses,
       transfers: records.transfers,
-      reinvestments: records.purchases.map(row => ({ id: row.id, createdAt: row.createdAt, createdBy: row.createdBy, createdByName: (row.createdBy && names.get(row.createdBy)) || 'Otro administrador', name: row.item.name, unit: row.item.unit, quantity: D(row.quantity).abs(), unitCost: D(row.unitCost), total: D(row.quantity).abs().mul(D(row.unitCost)).toDecimalPlaces(2), note: row.note })),
+      reinvestments: [
+        ...records.purchases.map(row => {
+          const quantity = D(row.quantity).abs();
+          const unitCost = D(row.unitCost);
+          const total = quantity.mul(unitCost).toDecimalPlaces(2);
+          return {
+            id: row.id,
+            createdAt: row.createdAt,
+            createdBy: row.createdBy,
+            createdByName: (row.createdBy && names.get(row.createdBy)) || 'Otro administrador',
+            name: row.item.name,
+            note: row.note,
+            items: [{ id: row.id, name: row.item.name, unit: row.item.unit, quantity, unitCost, total }],
+            total,
+          };
+        }),
+        ...records.purchaseBatches.map(batch => {
+          const items = batch.lines.map(line => {
+            const quantity = D(line.quantity);
+            const unitCost = D(line.unitCost);
+            return { id: line.id, name: line.itemName, unit: line.unit, quantity, unitCost, total: quantity.mul(unitCost).toDecimalPlaces(2) };
+          });
+          const total = items.reduce((sum, item) => sum.add(item.total), zero());
+          return {
+            id: batch.id,
+            createdAt: batch.createdAt,
+            createdBy: batch.createdBy,
+            createdByName: batch.createdByName || names.get(batch.createdBy) || 'Otro administrador',
+            name: items.length === 1 ? items[0].name : `${items.length} artículos`,
+            note: batch.note,
+            items,
+            total,
+          };
+        }),
+      ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
     };
   }
 
@@ -214,6 +264,17 @@ export class FinanceService {
       await this.join(actor, tx);
       const cycle = await this.openCycle(tx);
       return tx.expense.create({ data: { ...parsed, cycleId: cycle.id, createdBy: actor.sub, createdByName: actor.name } });
+    });
+  }
+
+  async updateExpense(id: string, input: unknown, actor: Actor) {
+    const parsed = parseExpenseUpdate(input);
+    return this.transact(async tx => {
+      const expense = await tx.expense.findUnique({ where: { id }, include: { cycle: true } });
+      if (!expense) throw new FinanceError('Ese gasto ya no existe.', 404);
+      if (expense.createdBy !== actor.sub) throw new FinanceError('Solo quien registró el gasto puede modificarlo.', 403);
+      if (expense.cycle.closedAt) throw new FinanceError('No se puede modificar un gasto de un ciclo cerrado.', 409);
+      return tx.expense.update({ where: { id }, data: parsed });
     });
   }
 
